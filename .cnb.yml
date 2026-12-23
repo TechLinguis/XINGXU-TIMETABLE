@@ -30,8 +30,8 @@ main:
             ASKPASS
             chmod +x /tmp/askpass.sh
 
-            export GH_AUTH_USER="${GIT_USERNAME:-${GITHUB_USERNAME:-${GH_USERNAME:-${USERNAME:-}}}}"
-            export GH_AUTH_PASS="${GIT_ACCESS_TOKEN:-${GITHUB_TOKEN:-${GH_TOKEN:-${GIT_PASSWORD:-${TOKEN:-${PASSWORD:-}}}}}}"
+            export GH_AUTH_USER="${GIT_USERNAME:-${GITHUB_USERNAME:-${GH_USERNAME:-${TWINE_USERNAME:-x-access-token}}}}"
+            export GH_AUTH_PASS="${GIT_ACCESS_TOKEN:-${GITHUB_TOKEN:-${GH_TOKEN:-${GIT_PASSWORD:-${TWINE_PASSWORD:-${TOKEN:-${PASSWORD:-}}}}}}}"
 
             REPORT=/tmp/sync-report.md
             {
