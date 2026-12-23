@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+.hbuilderx/
+.workbuddy/
+*.miora
+*.local
+
+# 忽略 uni-app 原生编译缓存，但放行打包必需的启动图与图标资源
+unpackage/*
+!unpackage/splash/
+!unpackage/splash/**
+!unpackage/res/
+!unpackage/res/icons/
+!unpackage/res/icons/**
+
+# 本地草稿与工作记录不纳入开源仓库（即使位于白名单目录下）
+*.miora
+.workbuddy/

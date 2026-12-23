@@ -1,0 +1,31 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "星序课表",
+				"navigationStyle": "custom",
+				"backgroundColor": "#F4F0E6",
+				"enablePullDownRefresh": false,
+				"app-plus": {
+					"bounce": "none"
+				}
+			}
+		},
+		{
+			"path": "pages/about/about",
+			"style": {
+				"navigationBarTitleText": "关于星序课表",
+				"navigationStyle": "custom",
+				"backgroundColor": "#F4F0E6"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "星序课表",
+		"navigationBarBackgroundColor": "#F4F0E6",
+		"backgroundColor": "#F4F0E6"
+	},
+	"uniIdRouter": {}
+}
