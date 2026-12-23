@@ -1,5 +1,4 @@
 # 星序课表 · CNB 云原生构建配置
-# 推送到 main 分支或发起 Pull Request 时自动构建 H5 版本
 main:
   push:
     - name: build-h5
@@ -12,6 +11,21 @@ main:
           script: npm ci --no-audit --no-fund
         - name: 构建 H5
           script: npm run build:h5
+
+    - name: sync-to-github
+      stages:
+        - name: 同步代码到 GitHub
+          image: tencentcom/git-sync
+          imports:
+            - https://cnb.cool/Numabyss/Key/-/blob/main/github.yml
+          settings:
+            target_url: https://github.com/TechLinguis/XINGXU-TIMETABLE.git
+            auth_type: https
+            username: ${GIT_USERNAME}
+            password: ${GIT_ACCESS_TOKEN}
+            branch: main
+            push_tags: true
+
   pull_request:
     - name: verify-h5-build
       docker:
