@@ -7,7 +7,7 @@
 | 项目信息 | 内容 |
 | --- | --- |
 | 软件名 | 星序课表 |
-| 版本号 | V1.0.2（Build 102） |
+| 版本号 | V1.0.3（Build 103） |
 | 软件开发者 | 科技语者 |
 | 辅助 AI 工具 | WorkBuddy |
 | 开源许可证 | [MIT License](./LICENSE) |
@@ -27,6 +27,11 @@ npm run dev:h5
 ---
 
 > **版本号规范**：每次完成一个用户交代的功能或修复任务时，发布前将版本号末位递增一档（`V1.0.x` → `V1.0.(x+1)`），并同步更新 `utils/app-info.js`（含 `releaseNotes`）、`manifest.json`（`versionName` / `versionCode`）、`package.json` 与 `package-lock.json`、本文件版本表与更新日志。
+
+## V1.0.3 更新日志（安卓表格导入修复版）
+
+- **修复真机导入提示「所选文件内容为空」**：Native.js 不支持向 Java 方法传递 JS 构造的 `byte[]` 参数，导致 `InputStream.read(byte[])` 匹配失败返回空。现改为四级原生读取降级方案（HTML5+ 原生 FileReader → DCloud 原生 `IOUtil.getBytes` → Java NIO `FileChannel.transferFrom` 复制至私有缓存后读取 → 无参单字节 `read()` 兜底），全程以 Base64 字符串跨桥返回，不依赖任何第三方插件与存储权限。
+- 海报本地兜底保存同步改用原生 FileReader 读取临时图片，移除项目内所有 `Array.newInstance` 数组构造调用。
 
 ## V1.0.2 更新日志（交互与通知体验优化）
 

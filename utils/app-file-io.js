@@ -103,6 +103,242 @@ function writeBase64ToPrivateDoc(base64Data, fileName) {
 	})
 }
 
+// 把 Base64 DataURL（或纯 Base64 字符串）解码为 Uint8Array
+function decodeBase64Payload(result) {
+	if (!result) return new Uint8Array(0)
+	let str = String(result)
+	const commaIdx = str.indexOf(',')
+	if (str.slice(0, Math.min(commaIdx === -1 ? 0 : commaIdx, 64)).indexOf('base64') !== -1 && commaIdx > 0) {
+		str = str.slice(commaIdx + 1)
+	} else if (commaIdx > 0 && str.slice(0, commaIdx).indexOf('data:') === 0) {
+		str = str.slice(commaIdx + 1)
+	}
+	return base64ToUint8(str)
+}
+
+// 用 HTML5+ 原生 plus.io.FileReader 读取指定 URL（不经过 JS byte[] 参数传递）
+function readUrlViaPlusReader(url, timeoutMs = 5000) {
+	return new Promise((resolve) => {
+		// #ifdef APP-PLUS
+		let done = false
+		const finish = (val) => { if (!done) { done = true; clearTimeout(timer); resolve(val) } }
+		const timer = setTimeout(() => finish(null), timeoutMs)
+		try {
+			plus.io.resolveLocalFileSystemURL(url, (entry) => {
+				if (!entry || typeof entry.file !== 'function') { finish(null); return }
+				entry.file((file) => {
+					try {
+						if (Number(file.size) === 0) { finish(new Uint8Array(0)); return }
+						const reader = new plus.io.FileReader()
+						reader.onloadend = (e) => {
+							try {
+								const u8 = decodeBase64Payload(e && e.target && e.target.result)
+								finish(u8 && u8.length ? u8 : null)
+							} catch (err) { finish(null) }
+						}
+						reader.onerror = () => finish(null)
+						reader.readAsDataURL(file)
+					} catch (err) { finish(null) }
+				}, () => finish(null))
+			}, () => finish(null))
+		} catch (err) { finish(null) }
+		return
+		// #endif
+		resolve(null)
+	})
+}
+
+// 方式一：DCloud 原生 IO 工具类在 Java 层一次性读取 InputStream，再用原生 Base64 转字符串
+function readStreamViaIOUtil(inputStream) {
+	// #ifdef APP-PLUS
+	try {
+		if (!inputStream) return null
+		const IOUtil = plus.android.importClass('io.dcloud.util.IOUtil')
+		if (!IOUtil) return null
+		const rawBytes = plus.android.invoke(IOUtil, 'getBytes', inputStream)
+		if (!rawBytes) return null
+		const len = Number(plus.android.getAttribute(rawBytes, 'length') || 0)
+		if (!(len > 0)) return null
+		const Base64 = plus.android.importClass('android.util.Base64')
+		const b64 = plus.android.invoke(Base64, 'encodeToString', rawBytes, 2)
+		if (!b64) return null
+		const u8 = base64ToUint8(String(b64))
+		return u8.length ? u8 : null
+	} catch (e) {
+		return null
+	}
+	// #endif
+	return null
+}
+
+// 把指定 _doc 相对文件名对应的沙箱本地文件读成字节（供缓存文件读取）
+function readSandboxDocFileBytes(relName) {
+	return new Promise((resolve) => {
+		plus.io.requestFileSystem(plus.io.PRIVATE_DOC, (fs) => {
+			fs.root.getFile(relName, { create: false }, (entry) => {
+				entry.file((file) => {
+					const reader = new plus.io.FileReader()
+					reader.onloadend = (e) => {
+						const u8 = decodeBase64Payload(e && e.target && e.target.result)
+						resolve(u8 && u8.length ? u8 : null)
+					}
+					reader.onerror = () => resolve(null)
+					reader.readAsDataURL(file)
+				}, () => resolve(null))
+			}, () => resolve(null))
+		}, () => resolve(null))
+	})
+}
+
+// 方式二：Java NIO Channels + FileChannel.transferFrom 将 content:// 流复制到 _doc 私有缓存（只传 Java 对象与数字，不碰 byte[] 参数）
+async function readStreamViaChannelCopy(inputStream, fileName) {
+	// #ifdef APP-PLUS
+	if (!inputStream) return null
+	let fos = null
+	let srcChannel = null
+	let dstChannel = null
+	let localAbsPath = ''
+	const tempName = `import-tmp-${Date.now()}.bin`
+	try {
+		const fsRootAbs = await new Promise((resolve) => {
+			plus.io.requestFileSystem(plus.io.PRIVATE_DOC, (fs) => {
+				const p = plus.io.convertLocalFileSystemURL(fs.root.fullPath)
+				resolve(String(p).replace(/^file:\/\//, ''))
+			}, () => resolve(''))
+		})
+		if (!fsRootAbs) return null
+		localAbsPath = fsRootAbs.replace(/\/+$/, '') + '/' + tempName
+
+		const FileOutputStream = plus.android.importClass('java.io.FileOutputStream')
+		const Channels = plus.android.importClass('java.nio.channels.Channels')
+		fos = new FileOutputStream(localAbsPath)
+		dstChannel = plus.android.invoke(fos, 'getChannel')
+		srcChannel = plus.android.invoke(Channels, 'newChannel', inputStream)
+		if (!srcChannel || !dstChannel) return null
+
+		let pos = 0
+		const chunkSize = 262144 // 256KB 每次原生块复制
+		const maxBytes = 20 * 1024 * 1024
+		while (pos < maxBytes) {
+			let n = plus.android.invoke(dstChannel, 'transferFrom', srcChannel, pos, chunkSize)
+			if (typeof n !== 'number') {
+				// 兼容部分机型需 Long 装箱对象匹配 (ReadableByteChannel, long, long) 重载
+				const LongCls = plus.android.importClass('java.lang.Long')
+				n = plus.android.invoke(dstChannel, 'transferFrom', srcChannel, plus.android.newObject('java.lang.Long', pos), plus.android.newObject('java.lang.Long', chunkSize))
+				if (typeof n !== 'number') break
+			}
+			if (!(n > 0)) break
+			pos += n
+		}
+		try { plus.android.invoke(dstChannel, 'close') } catch (e) {}
+		try { fos.close() } catch (e) {}
+		dstChannel = null
+		fos = null
+
+		if (pos <= 0) return null
+		return await readSandboxDocFileBytes(tempName)
+	} catch (e) {
+		return null
+	} finally {
+		try { if (dstChannel) plus.android.invoke(dstChannel, 'close') } catch (e) {}
+		try { if (fos) fos.close() } catch (e) {}
+		try { if (srcChannel) plus.android.invoke(srcChannel, 'close') } catch (e) {}
+		// 清理缓存临时文件
+		if (localAbsPath) {
+			try {
+				const File = plus.android.importClass('java.io.File')
+				const f = new File(localAbsPath)
+				plus.android.invoke(f, 'delete')
+			} catch (e) {}
+		}
+	}
+	// #endif
+	return null
+}
+
+// 方式三：无参 inputStream.read() 逐字节保底（不依赖任何数组参数，限 2MB 内并定时让出主线程）
+async function readStreamByteByByte(inputStream, maxBytes = 2 * 1024 * 1024) {
+	// #ifdef APP-PLUS
+	if (!inputStream) return null
+	try {
+		const out = new Uint8Array(maxBytes)
+		let i = 0
+		while (i < maxBytes) {
+			const b = plus.android.invoke(inputStream, 'read')
+			if (typeof b !== 'number' || b < 0) break
+			out[i++] = b & 255
+			if (i % 16384 === 0) await new Promise((r) => setTimeout(r, 0))
+		}
+		if (!i) return null
+		return out.slice(0, i)
+	} catch (e) {
+		return null
+	}
+	// #endif
+	return null
+}
+
+// 统一入口：打开输入流并多级降级读取为 Uint8Array（彻底规避 Native.js 不支持传 byte[] 参数的限制）
+async function readUriBytesWithFallback(uri, fileName, resolver) {
+	const uriStr = String(plus.android.invoke(uri, 'toString') || '')
+	const diag = []
+
+	// 方案 A：HTML5+ 原生 FileReader 直接解析 URI（对 content:// 支持因机型而异，3.5s 超时即降级）
+	if (uriStr) {
+		const u8a = await readUrlViaPlusReader(uriStr, 3500)
+		if (u8a && u8a.length) return u8a
+		diag.push('原生直读未命中')
+	}
+
+	// 方案 B：DCloud 原生 IOUtil.getBytes 在 Java 层读取完整字节数组
+	let inputStream = null
+	try {
+		inputStream = plus.android.invoke(resolver, 'openInputStream', uri)
+	} catch (e) {}
+
+	if (inputStream) {
+		const u8b = readStreamViaIOUtil(inputStream)
+		if (u8b && u8b.length) {
+			try { plus.android.invoke(inputStream, 'close') } catch (e) {}
+			return u8b
+		}
+		diag.push('IOUtil未返回')
+
+		// 方案 C：NIO 通道复制到私有缓存后用原生 FileReader 读取（注意若 B 已消费部分流则重新打开新流）
+		let streamC = null
+		try { streamC = plus.android.invoke(resolver, 'openInputStream', uri) } catch (e) {}
+		if (streamC) {
+			try {
+				const u8c = await readStreamViaChannelCopy(streamC, fileName)
+				if (u8c && u8c.length) {
+					try { plus.android.invoke(inputStream, 'close') } catch (e) {}
+					return u8c
+				}
+			} catch (e) {} finally {
+				try { plus.android.invoke(streamC, 'close') } catch (e) {}
+			}
+		}
+		diag.push('通道复制未返回')
+
+		// 方案 D：无参单字节保底（重新打开流，确保从头读取）
+		let streamD = null
+		try { streamD = plus.android.invoke(resolver, 'openInputStream', uri) } catch (e) {}
+		if (streamD) {
+			try {
+				const u8d = await readStreamByteByByte(streamD, 2 * 1024 * 1024)
+				try { plus.android.invoke(inputStream, 'close') } catch (e) {}
+				if (u8d && u8d.length) return u8d
+			} catch (e) {} finally {
+				try { plus.android.invoke(streamD, 'close') } catch (e) {}
+			}
+		}
+		try { plus.android.invoke(inputStream, 'close') } catch (e) {}
+	} else {
+		diag.push('无法重新打开输入流')
+	}
+	throw new Error(`文件读取失败（${diag.join(' / ')}）。请尝试把文件先保存到手机「下载」目录，或复制进 App 文档目录后再导入。`)
+}
+
 // App 端通过系统文件选择器（ACTION_OPEN_DOCUMENT）选择表格并读取字节，返回 Promise<{ name, uint8 } | null>
 export function pickExcelFileNative() {
 	return new Promise((resolve, reject) => {
@@ -186,36 +422,15 @@ export function pickExcelFileNative() {
 						} catch (e) {}
 						if (!fileName || fileName === 'undefined') fileName = '课表导入.xlsx'
 
-						const inputStream = plus.android.invoke(resolver, 'openInputStream', uri)
-						if (!inputStream) {
-							finishReject(new Error('无法打开该文件，文件可能已被移动或删除'))
-							return
-						}
-						try {
-							const ByteArrayOutputStream = plus.android.importClass('java.io.ByteArrayOutputStream')
-							const baos = new ByteArrayOutputStream()
-							const JavaArray = plus.android.importClass('java.lang.reflect.Array')
-							const Byte = plus.android.importClass('java.lang.Byte')
-							const byteType = Byte.TYPE || plus.android.getAttribute(Byte, 'TYPE')
-							const buffer = plus.android.invoke(JavaArray, 'newInstance', byteType, 8192)
-							let readLen = 0
-							let guard = 0
-							while ((readLen = plus.android.invoke(inputStream, 'read', buffer)) > 0) {
-								plus.android.invoke(baos, 'write', buffer, 0, readLen)
-								if (++guard > 2560) throw new Error('文件超过 20MB 大小限制')
-							}
-							const rawBytes = plus.android.invoke(baos, 'toByteArray')
-							const Base64 = plus.android.importClass('android.util.Base64')
-							const b64 = String(plus.android.invoke(Base64, 'encodeToString', rawBytes, 2) || '')
-							const uint8 = base64ToUint8(b64)
-							if (!uint8.length) {
-								finishReject(new Error('所选文件内容为空'))
-								return
-							}
-							finishResolve({ name: fileName, uint8 })
-						} finally {
-							try { plus.android.invoke(inputStream, 'close') } catch (e) {}
-						}
+						readUriBytesWithFallback(uri, fileName, resolver)
+							.then((uint8) => {
+								if (!uint8 || !uint8.length) {
+									finishReject(new Error('读取到的文件内容为空，请确认该文件不是空文件，或换「文件管理」中的文件重试'))
+									return
+								}
+								finishResolve({ name: fileName, uint8 })
+							})
+							.catch((err) => finishReject(err))
 					} catch (err) {
 						finishReject(err)
 					}
@@ -290,31 +505,15 @@ export function saveImageToAlbumOrDoc(tempFilePath, fileName = '课表海报.png
 				resolve('album')
 			},
 			fail: (err) => {
-				// 相册权限拒绝或保存失败时兜底写入 _doc 目录
+				// 相册权限拒绝或保存失败时兜底写入 _doc 目录（用原生 FileReader 读临时图，避免 byte[] 数组参数）
 				try {
 					let srcPath = plus.io.convertLocalFileSystemURL(tempFilePath)
-					if (srcPath.startsWith('file://')) srcPath = srcPath.slice(7)
-					const FileInputStream = plus.android.importClass('java.io.FileInputStream')
-					const ByteArrayOutputStream = plus.android.importClass('java.io.ByteArrayOutputStream')
-					const JavaArray = plus.android.importClass('java.lang.reflect.Array')
-					const Byte = plus.android.importClass('java.lang.Byte')
-					const byteType = Byte.TYPE || plus.android.getAttribute(Byte, 'TYPE')
-					const buffer = plus.android.invoke(JavaArray, 'newInstance', byteType, 16384)
-					const fis = new FileInputStream(srcPath)
-					const baos = new ByteArrayOutputStream()
-					try {
-						let len = 0
-						while ((len = plus.android.invoke(fis, 'read', buffer)) > 0) {
-							plus.android.invoke(baos, 'write', buffer, 0, len)
-						}
-					} finally {
-						fis.close()
-					}
-					const rawBytes = plus.android.invoke(baos, 'toByteArray')
-					const Base64 = plus.android.importClass('android.util.Base64')
-					const b64 = String(plus.android.invoke(Base64, 'encodeToString', rawBytes, 2) || '')
-					const safeName = sanitizeFileName(fileName)
-					writeBase64ToPrivateDoc(b64, safeName).then((saved) => {
+					const srcUrl = srcPath.startsWith('file://') ? srcPath : 'file://' + srcPath
+					readUrlViaPlusReader(srcUrl, 6000).then(async (u8) => {
+						if (!u8 || !u8.length) throw new Error('读取生成的海报图片失败')
+						const b64 = uint8ToBase64(u8)
+						const safeName = sanitizeFileName(fileName)
+						const saved = await writeBase64ToPrivateDoc(b64, safeName)
 						uni.showModal({
 							title: '已保存海报文件',
 							content: '相册权限未开启，图片已保存为 PNG 文件。可点击「打开文件」预览后分享或保存。',
@@ -325,7 +524,7 @@ export function saveImageToAlbumOrDoc(tempFilePath, fileName = '课表海报.png
 							}
 						})
 						resolve('doc')
-					}).catch((e2) => reject(new Error('保存失败：' + (e2.message || String(e2)))))
+					}).catch((e2) => reject(new Error('保存失败：' + (e2 && e2.message ? e2.message : String(e2)))))
 				} catch (e) {
 					reject(new Error('相册权限未授予，且本地保存失败：' + (err && err.errMsg ? err.errMsg : '请在系统设置允许保存图片')))
 				}
