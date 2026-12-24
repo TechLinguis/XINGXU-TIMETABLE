@@ -213,6 +213,20 @@ node scripts/generate-splash.mjs
 
 ---
 
+## 依赖安全加固说明（npm `overrides`）
+
+部分 `@dcloudio` 编译子包在依赖声明中写死了存在安全告警的旧版精确版本号。为修复代码安全扫描（SCA）告警，`package.json` 中通过 npm `overrides` 强制统一了以下已修复版本（升级后 H5 与 App 生产构建均已实测通过）：
+
+| 依赖包 | 原嵌套/锁定版本 | 加固后版本 | 对应安全修复 |
+| --- | --- | --- | --- |
+| `postcss` | `8.5.6`（`uni-nvue-styler` 嵌套） | `8.5.18` | CVE-2026-73646、CVE-2026-41305 |
+| `@intlify/core-base` | `9.1.9`（`uni-cli-shared` 锁定） | `9.1.11`（配套 `@intlify/shared` `9.1.10`） | CVE-2025-27597（原型链污染） |
+| `esbuild` | `0.20.2` | `0.25.0` | GHSA-67mh-4wv8-2f99 |
+| `vite` | `5.2.8` | `5.4.20` | CVE-2025-58751（同主版本 v5 升级） |
+| `@babel/core` | `7.25.2` | `7.29.6` | CVE-2026-49356 |
+
+请勿删除 `package.json` 中的 `overrides` 字段，否则下次执行 `npm install` 时会重新回退到带漏洞的旧版本。
+
 ## 版权声明与第三方许可说明（Copyright & License Audit）
 
 ### 1. 本项目许可证
