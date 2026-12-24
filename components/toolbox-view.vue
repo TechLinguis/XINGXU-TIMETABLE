@@ -36,7 +36,7 @@
 				<view class="dz-icon-circle">
 					<app-icon name="upload" size="38" color="success" />
 				</view>
-				<text class="dz-title">{{ parsing ? '正在解析表格…' : '从手机或聊天记录选择表格' }}</text>
+				<text class="dz-title">{{ picking ? '请在系统选择器中选择表格…' : parsing ? '正在解析表格…' : '从手机或聊天记录选择表格' }}</text>
 				<text class="dz-sub">支持 .xlsx / .xls / .csv 格式</text>
 			</view>
 			<!-- #endif -->
@@ -401,14 +401,30 @@
 					<view class="pm-img-frame">
 						<image class="pm-image" :src="posterImageUrl" mode="aspectFit" show-menu-by-longpress />
 					</view>
-					<text class="pm-hint">尺寸 1080 × 1920 · 手机端也可长按图片保存或发送给好友</text>
+					<text class="pm-hint">{{ posterHintText }}</text>
 				</scroll-view>
 				<view class="pv-footer">
 					<view class="pv-cancel pressable" @click="posterModal = false">关闭</view>
 					<view class="pv-confirm pressable" @click="savePosterPng">
-						{{ posterSaving ? '正在生成 PNG…' : '保存高清 PNG 图片' }}
+						{{ posterSaving ? '正在生成并保存…' : '保存高清 PNG 图片' }}
 					</view>
 				</view>
+			</view>
+		</view>
+
+		<!-- App 海报原生 Canvas 导出层（保证原生画布在屏幕上可见绘制后导出） -->
+		<view v-if="exportCanvasVisible" class="export-canvas-mask">
+			<view class="export-canvas-card">
+				<text class="export-canvas-title">正在绘制高清海报…</text>
+				<view class="export-canvas-holder">
+					<canvas
+						canvas-id="posterExportCanvas"
+						id="posterExportCanvas"
+						class="poster-export-canvas"
+						:style="{ width: posterCanvasW + 'px', height: posterCanvasH + 'px' }"
+					></canvas>
+				</view>
+				<text class="export-canvas-tip">绘制完成后将自动存入手机相册</text>
 			</view>
 		</view>
 	</view>
@@ -419,7 +435,9 @@
 	import { DAY_NAMES, getColorTheme, getCourseTimes, getSectionLabel, getWeekLabel, isCourseInWeek, findScheduleConflicts, diffDays, parseDate, getCurrentWeekInfo } from '../utils/timetable.js'
 	import { computeFreeSlots, formatFreeSlotsText, summarizeAttendance } from '../utils/study-tools.js'
 	// 注意：必须静态导入。动态 import() 会产生代码分包，导致 App 端 iife 格式打包失败
-	import { parseExcelBuffer, downloadTemplateExcel, downloadCoursesExcel, downloadBlob } from '../utils/excel-tools.js'
+	import { parseExcelBuffer, buildTemplateExcelUint8, buildCoursesExcelUint8 } from '../utils/excel-tools.js'
+	import { exportUint8File, exportTextFile, pickExcelFileNative, saveImageToAlbumOrDoc } from '../utils/app-file-io.js'
+	import { drawPosterOnUniCanvas, POSTER_CANVAS_W, POSTER_CANVAS_H } from '../utils/poster-canvas.js'
 	import { buildCourseIcs } from '../utils/ics-calendar.js'
 	import { buildPosterSvg, svgToPngBlob } from '../utils/poster.js'
 
@@ -444,6 +462,7 @@
 				DAY_NAMES,
 				importTermId: this.term.id,
 				parsing: false,
+				picking: false,
 				dropActive: false,
 				importError: '',
 				lastSuccessMessage: '',
@@ -457,10 +476,21 @@
 				posterSvg: '',
 				posterImageUrl: '',
 				posterSaving: false,
+				exportCanvasVisible: false,
+				posterCanvasW: POSTER_CANVAS_W,
+				posterCanvasH: POSTER_CANVAS_H,
 				holidayNameDraft: this.term.holidayName || '假期'
 			}
 		},
 		computed: {
+			posterHintText() {
+				// #ifdef APP-PLUS
+				return '尺寸 1080 × 1920 · 点击下方按钮直接保存到手机相册'
+				// #endif
+				// #ifndef APP-PLUS
+				return '尺寸 1080 × 1920 · 可点击按钮下载 PNG 图片'
+				// #endif
+			},
 			freeWeekOptions() {
 				return Array.from({ length: Number(this.term.totalWeeks) || 20 }, (_, i) => `第 ${i + 1} 周`)
 			},
@@ -561,7 +591,7 @@
 				return a.name === b.name && this.sectionsOverlap(a, b) && this.weeksOverlap(a, b) && a.teacher === b.teacher
 			},
 			chooseExcelFile() {
-				if (this.parsing) return
+				if (this.parsing || this.picking) return
 				// 微信小程序使用聊天记录选文件
 				// #ifdef MP
 				if (uni.chooseMessageFile) {
@@ -579,7 +609,13 @@
 				return
 				// #endif
 
-				// H5 与 App（WebView DOM 环境）使用系统文件选择器
+				// App 端使用 Native.js 调系统文件管理器（uni.chooseFile 与 input[type=file] 在 App 端无法稳定选非媒体文件）
+				// #ifdef APP-PLUS
+				this.handlePickNativeExcel()
+				return
+				// #endif
+
+				// #ifdef H5
 				const input = document.createElement('input')
 				input.type = 'file'
 				input.accept = '.xlsx,.xls,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -591,6 +627,32 @@
 				}
 				document.body.appendChild(input)
 				input.click()
+				// #endif
+			},
+			async handlePickNativeExcel() {
+				this.picking = true
+				this.importError = ''
+				try {
+					const picked = await pickExcelFileNative()
+					if (!picked) return // 用户取消选择，不报错
+					if (!/\.(xlsx|xls|csv)$/i.test(picked.name || '')) {
+						this.importError = `不支持「${picked.name}」格式，请选择 .xlsx、.xls 或 .csv 表格文件`
+						uni.showToast({ title: '请选择 Excel 或 CSV 表格文件', icon: 'none' })
+						return
+					}
+					if (picked.uint8.length > 20 * 1024 * 1024) {
+						this.importError = '文件超过 20MB，请精简后重试'
+						return
+					}
+					this.parsing = true
+					await this.parseBuffer(picked.uint8, picked.name)
+				} catch (e) {
+					this.importError = e && e.message ? e.message : '选择文件失败，请重试'
+					uni.showToast({ title: this.importError.slice(0, 40), icon: 'none', duration: 3000 })
+				} finally {
+					this.picking = false
+					this.parsing = false
+				}
 			},
 			handleDrop(event) {
 				this.dropActive = false
@@ -723,14 +785,14 @@
 			},
 			async handleDownloadTemplate() {
 				try {
-					const blob = downloadTemplateExcel()
-					if (downloadBlob(blob, '星序课表-Excel导入模板.xlsx')) {
-						uni.showToast({ title: '模板已开始下载', icon: 'success' })
-					} else {
-						uni.showToast({ title: '当前环境不支持直接下载文件', icon: 'none' })
-					}
+					const uint8 = buildTemplateExcelUint8()
+					const ok = await exportUint8File(uint8, '星序课表-Excel导入模板.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+					// #ifndef APP-PLUS
+					if (ok) uni.showToast({ title: '模板已开始下载', icon: 'success' })
+					else uni.showToast({ title: '当前环境不支持直接下载文件', icon: 'none' })
+					// #endif
 				} catch (e) {
-					uni.showToast({ title: '模板生成失败，请重试', icon: 'none' })
+					uni.showToast({ title: '导出失败：' + (e && e.message ? e.message : '请重试'), icon: 'none', duration: 3200 })
 				}
 			},
 			async handleExportExcel() {
@@ -739,16 +801,19 @@
 					return
 				}
 				try {
-					const blob = downloadCoursesExcel(this.termCourses, this.term, this.settings.sectionTimes || null)
-					if (downloadBlob(blob, `${this.term.name}-课程表.xlsx`)) {
+					const uint8 = buildCoursesExcelUint8(this.termCourses, this.term, this.settings.sectionTimes || null)
+					const ok = await exportUint8File(uint8, `${this.term.name}-课程表.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+					// #ifndef APP-PLUS
+					if (ok) {
 						uni.showToast({ title: 'Excel 课表已导出', icon: 'success' })
 					} else {
 						const tsv = this.termCourses.map((c) => `${c.name}\t${DAY_NAMES[c.day - 1]}\t${getSectionLabel(c)}\t${c.room}`).join('\n')
 						uni.setClipboardData({ data: tsv })
 						uni.showToast({ title: '已复制表格文本到剪贴板', icon: 'none' })
 					}
+					// #endif
 				} catch (e) {
-					uni.showToast({ title: '导出失败，请重试', icon: 'none' })
+					uni.showToast({ title: '导出失败：' + (e && e.message ? e.message : '请重试'), icon: 'none', duration: 3200 })
 				}
 			},
 			async handleExportIcs() {
@@ -759,7 +824,9 @@
 				try {
 					const ics = buildCourseIcs(this.termCourses, this.term, this.now, this.settings.sectionTimes || null)
 					const fileName = `${this.term.name}-上课日历.ics`
-					if (downloadBlob(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), fileName)) {
+					const ok = await exportTextFile(ics, fileName, 'text/calendar;charset=utf-8')
+					// #ifndef APP-PLUS
+					if (ok) {
 						uni.showToast({ title: '日历文件已导出，打开即可导入', icon: 'none', duration: 2500 })
 					} else {
 						uni.setClipboardData({
@@ -767,8 +834,9 @@
 							success: () => uni.showToast({ title: '日历数据已复制，可另存为 .ics', icon: 'none' })
 						})
 					}
+					// #endif
 				} catch (e) {
-					uni.showToast({ title: '日历生成失败', icon: 'none' })
+					uni.showToast({ title: '日历导出失败：' + (e && e.message ? e.message : '请重试'), icon: 'none', duration: 3200 })
 				}
 			},
 			async openPoster(mode) {
@@ -792,21 +860,84 @@
 			},
 			async savePosterPng() {
 				if (this.posterSaving) return
+				// #ifdef APP-PLUS
+				this.savePosterToAlbumNative()
+				return
+				// #endif
+
+				// #ifndef APP-PLUS
 				this.posterSaving = true
 				try {
 					const blob = await svgToPngBlob(this.posterSvg)
-					const ok = downloadBlob(blob, `星序课表-${this.term.shortName || this.term.name}.png`)
+					const buf = await blob.arrayBuffer()
+					const ok = await exportUint8File(new Uint8Array(buf), `星序课表-${this.term.shortName || this.term.name}.png`, 'image/png')
 					if (ok) {
-						uni.showToast({ title: '高清海报已保存', icon: 'success' })
+						uni.showToast({ title: '高清海报已下载', icon: 'success' })
 						this.posterModal = false
 					} else {
-						uni.showToast({ title: '请长按海报图片保存到相册', icon: 'none' })
+						uni.showToast({ title: '当前环境不支持下载图片', icon: 'none' })
 					}
 				} catch (e) {
-					uni.showToast({ title: '请长按图片保存到相册', icon: 'none' })
+					uni.showToast({ title: '海报生成失败：' + (e && e.message ? e.message : '请重试'), icon: 'none', duration: 3000 })
 				} finally {
 					this.posterSaving = false
 				}
+				// #endif
+			},
+			async savePosterToAlbumNative() {
+				this.posterSaving = true
+				this.exportCanvasVisible = true
+				try {
+					await this.$nextTick()
+					await new Promise((resolve) => setTimeout(resolve, 380))
+					const ctx = uni.createCanvasContext('posterExportCanvas', this)
+					const currentWeek = getCurrentWeekInfo(this.term, this.now).currentWeek
+					drawPosterOnUniCanvas(ctx, {
+						mode: this.posterMode,
+						courses: this.termCourses,
+						term: this.term,
+						week: currentWeek,
+						now: this.now,
+						sectionTimes: this.settings.sectionTimes || null
+					})
+					ctx.draw(false, () => {
+						setTimeout(() => this.exportCanvasToAlbum(), 180)
+					})
+				} catch (e) {
+					this.exportCanvasVisible = false
+					this.posterSaving = false
+					uni.showToast({ title: '海报绘制失败：' + (e && e.message ? e.message : '请重试'), icon: 'none', duration: 3000 })
+				}
+			},
+			exportCanvasToAlbum() {
+				uni.canvasToTempFilePath({
+					canvasId: 'posterExportCanvas',
+					x: 0,
+					y: 0,
+					width: POSTER_CANVAS_W,
+					height: POSTER_CANVAS_H,
+					destWidth: 1080,
+					destHeight: 1920,
+					fileType: 'png',
+					quality: 1,
+					success: async (res) => {
+						try {
+							const fileName = `星序课表-${this.term.shortName || this.term.name}-${Date.now()}.png`
+							const where = await saveImageToAlbumOrDoc(res.tempFilePath, fileName)
+							if (where === 'album') this.posterModal = false
+						} catch (err) {
+							uni.showToast({ title: err.message || '保存到相册失败', icon: 'none', duration: 3200 })
+						} finally {
+							this.exportCanvasVisible = false
+							this.posterSaving = false
+						}
+					},
+					fail: (err) => {
+						this.exportCanvasVisible = false
+						this.posterSaving = false
+						uni.showToast({ title: '海报图片编码失败，请重试', icon: 'none', duration: 3000 })
+					}
+				}, this)
 			},
 			handleHolidayDateChange(e) {
 				this.$emit('update-holiday', { holidayName: this.holidayNameDraft.trim() || '假期', holidayDate: e.detail.value })
@@ -2109,5 +2240,56 @@
 		font-size: 21rpx;
 		color: #8A93A6;
 		padding: 6rpx 24rpx 20rpx;
+	}
+
+	.export-canvas-mask {
+		position: fixed;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 1250;
+		background: rgba(23, 32, 51, 0.5);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.export-canvas-card {
+		width: 300px;
+		background: #FFFDF8;
+		border: 3rpx solid #172033;
+		border-radius: 24rpx;
+		box-shadow: 8rpx 8rpx 0 #172033;
+		padding: 24rpx 20rpx 22rpx;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 14rpx;
+	}
+
+	.export-canvas-title {
+		font-size: 28rpx;
+		font-weight: 900;
+		color: #172033;
+	}
+
+	.export-canvas-holder {
+		width: 226px;
+		height: 402px;
+		overflow: hidden;
+		border-radius: 8px;
+		background: #2D4CFF;
+	}
+
+	.poster-export-canvas {
+		display: block;
+		transform: scale(0.418);
+		transform-origin: top left;
+	}
+
+	.export-canvas-tip {
+		font-size: 22rpx;
+		color: #667085;
 	}
 </style>

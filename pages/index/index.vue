@@ -134,6 +134,7 @@
 					@toggle-course="handleToggleCourseReminder"
 					@enable-all="enableAllReminders"
 					@test-reminder="sendTestReminder"
+					@open-notification-settings="handleOpenNotificationSettings"
 					@open-course="openCourseDetail"
 					@add-course="openAddEditor"
 				/>
@@ -275,6 +276,7 @@
 		clampSectionCount,
 		normalizeSectionTimes
 	} from '../../utils/timetable.js'
+	import { checkSystemNotificationEnabled, requestSystemNotificationPermission, openSystemNotificationSettings, sendNativeLocalNotification } from '../../utils/native-notification.js'
 
 	export default {
 		name: 'IndexPage',
@@ -854,21 +856,16 @@
 			},
 			requestNotificationPermission() {
 				// #ifdef APP-PLUS
-				try {
-					if (typeof plus !== 'undefined' && plus.android && plus.os.name && plus.os.name.toLowerCase() === 'android') {
-						const BuildVersion = plus.android.importClass('android.os.Build$VERSION')
-						if (BuildVersion.SDK_INT >= 33) {
-							plus.android.requestPermissions(['android.permission.POST_NOTIFICATIONS'], () => {}, () => {})
-						}
-					}
-					return
-				} catch (e) {}
+				requestSystemNotificationPermission()
+				return
 				// #endif
+				// #ifndef APP-PLUS
 				if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
 					try {
 						Notification.requestPermission()
 					} catch (e) {}
 				}
+				// #endif
 			},
 			showInAppBanner(course, customTitle, customMessage) {
 				this.banner = {
@@ -882,29 +879,72 @@
 					this.banner.visible = false
 				}, 7000)
 			},
-			sendTestReminder() {
+			async sendTestReminder() {
 				const sample = this.termCourses.find((course) => course.day === getDayOfWeek(this.now)) || this.termCourses[0]
 				const message = sample
 					? `${sample.name} · ${getSectionLabel(sample)} · ${sample.room || '待定教室'}`
 					: '这是一条测试提醒，上课前记得带好书和水杯哦'
 				this.showInAppBanner(sample, '上课提醒 · 测试通知', message)
-				this.sendBrowserNotification('星序课表 · 测试提醒', message)
 				this.feedbackVibrate()
+
+				// #ifdef APP-PLUS
+				let enabled = checkSystemNotificationEnabled()
+				if (!enabled) {
+					enabled = await requestSystemNotificationPermission()
+				}
+				if (!enabled) {
+					uni.showModal({
+						title: '系统通知权限未开启',
+						content: '通知权限被系统关闭了，开启后才能在手机通知栏收到上课与待办提醒。\n\n上方应用内横幅已为你预览提醒效果，点击「去开启」可前往系统设置允许通知。',
+						confirmText: '去开启',
+						cancelText: '知道了',
+						success: (r) => {
+							if (r.confirm) openSystemNotificationSettings()
+						}
+					})
+					return
+				}
+				const sent = sendNativeLocalNotification('星序课表 · 测试提醒', message)
+				if (sent.ok) {
+					uni.showToast({ title: '已推送到系统通知栏，下拉即可查看', icon: 'none', duration: 2500 })
+				} else {
+					uni.showModal({
+						title: '未能推送系统通知',
+						content: (sent.reason || '通知权限未开启') + '\n可前往系统通知设置检查是否允许星序课表发通知。',
+						confirmText: '去开启',
+						cancelText: '取消',
+						success: (r) => {
+							if (r.confirm) openSystemNotificationSettings()
+						}
+					})
+				}
+				return
+				// #endif
+
+				// #ifndef APP-PLUS
+				this.sendBrowserNotification('星序课表 · 测试提醒', message)
+				// #endif
+			},
+			handleOpenNotificationSettings() {
+				// #ifdef APP-PLUS
+				if (!openSystemNotificationSettings()) {
+					uni.showToast({ title: '无法打开系统通知设置，请手动前往手机设置开启', icon: 'none', duration: 3000 })
+				}
+				// #endif
 			},
 			sendBrowserNotification(title, message) {
 				// #ifdef APP-PLUS
-				try {
-					if (typeof plus !== 'undefined' && plus.push && plus.push.createMessage) {
-						plus.push.createMessage(message, { title, source: 'xingxu' }, { title, sound: 'system', cover: false })
-						return
-					}
-				} catch (e) {}
+				return sendNativeLocalNotification(title, message)
 				// #endif
+				// #ifndef APP-PLUS
 				if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
 					try {
 						new Notification(title, { body: message })
+						return { ok: true }
 					} catch (e) {}
 				}
+				return { ok: false }
+				// #endif
 			},
 			checkCourseReminders() {
 				if (this.settings.reminderEnabled) {

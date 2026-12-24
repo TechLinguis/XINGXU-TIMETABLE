@@ -41,6 +41,13 @@
 				</view>
 				<text class="test-hint">立即预览通知效果</text>
 			</view>
+			<!-- #ifdef APP-PLUS -->
+			<view class="notif-settings-link pressable" @click="$emit('open-notification-settings')">
+				<app-icon name="settings" size="24" color="dark" />
+				<text>系统通知权限设置（若收不到通知点此开启）</text>
+				<app-icon name="chevron-right" size="24" color="muted" />
+			</view>
+			<!-- #endif -->
 		</view>
 
 		<!-- 筛选标签 -->
@@ -133,7 +140,7 @@
 			term: { type: Object, required: true },
 			now: { type: Date, default: () => new Date() }
 		},
-		emits: ['update-settings', 'apply-minutes', 'toggle-course', 'enable-all', 'test-reminder', 'open-course', 'add-course'],
+		emits: ['update-settings', 'apply-minutes', 'toggle-course', 'enable-all', 'test-reminder', 'open-course', 'add-course', 'open-notification-settings'],
 		data() {
 			return {
 				activeTab: 'upcoming',
@@ -356,6 +363,24 @@
 		display: flex;
 		align-items: center;
 		gap: 8rpx;
+	}
+
+	.notif-settings-link {
+		margin-top: 20rpx;
+		padding: 16rpx 20rpx;
+		background: rgba(255, 255, 255, 0.7);
+		border: 2rpx solid #172033;
+		border-radius: 14rpx;
+		display: flex;
+		align-items: center;
+		gap: 10rpx;
+		font-size: 23rpx;
+		font-weight: 700;
+		color: #172033;
+	}
+
+	.notif-settings-link text {
+		flex: 1;
 	}
 
 	.test-hint {

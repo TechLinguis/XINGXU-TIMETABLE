@@ -3,11 +3,17 @@ export const APP_INFO = {
 	name: '星序课表',
 	englishName: 'XINGXU TIMETABLE',
 	slogan: '知时而行，星序井然。',
-	version: '1.0.0',
-	versionCode: '100',
-	versionLabel: 'V1.0.0',
+	version: '1.0.1',
+	versionCode: '101',
+	versionLabel: 'V1.0.1',
 	developer: '科技语者',
 	aiTool: 'WorkBuddy',
+	releaseNotes: [
+		'修复安卓真机下载模板与导出 Excel、日历文件失败的问题，改用原生方式保存并支持一键打开',
+		'修复安卓真机无法选择上传 Excel 表格的问题，接入系统文件选择器读取',
+		'修复课表海报无法保存的问题，支持一键导出 1080×1920 PNG 并保存到手机相册',
+		'修复上课与待办通知无法送达系统通知栏的问题，接入原生本地通知并新增权限开启入口'
+	],
 	description:
 		'星序课表是一款专为校园生活打造的移动端课表与学习助手。支持周课表与今日日程、单双周与不连续周次、自定义上下课时间、Excel 智能导入导出、系统日历提醒、作业考试 DDL 待办、课堂考勤打卡与高清课表海报，让每一堂课都有恰到好处的秩序。'
 }

@@ -7,7 +7,8 @@ import {
 	timeToMinutes,
 	getSectionLabel,
 	getWeekLabel,
-	getCourseTimes
+	getCourseTimes,
+	normalizeSectionTimes
 } from './timetable.js'
 
 const XLSX = XLSXModule
@@ -26,7 +27,7 @@ const HEADER_ALIASES = {
 	weekType: ['单双周', '周类型', '重复方式', 'weektype', 'parity'],
 	time: ['上课时间', '时间段', '具体时间', 'time', 'timerange'],
 	reminder: ['提醒', '提前提醒', '提前分钟', '提醒设置', '提前提醒分钟', 'reminder'],
-	category: ['类别', '课程类别', '课程性质', '分类', '课程分类', 'category'],
+	category: ['类别', '课程类别', '课程分类', '课程性质', '分类', 'category'],
 	note: ['备注', '说明', '笔记', '备注信息', 'note', 'notes', 'remark']
 }
 
@@ -227,7 +228,7 @@ function normalizeFromRecord(record, meta, totalWeeks, defaultReminderMinutes, s
 
 	const weekSpec = parseWeekSpec(record.weeks, record.weekType, record.startWeek, record.endWeek, totalWeeks)
 	const reminder = parseReminder(record.reminder, defaultReminderMinutes)
-	const table = Array.isArray(sectionTimes) && sectionTimes.length === SECTIONS.length ? sectionTimes : SECTIONS
+	const table = normalizeSectionTimes(sectionTimes)
 	const startSecTime = table[sections.startSection - 1]
 	const endSecTime = table[sections.endSection - 1]
 	let useCustomTime = false
@@ -298,7 +299,7 @@ function findDayColumns(row) {
 	const cols = []
 	row.forEach((cell, col) => {
 		const text = String(cell || '').replace(/[\s\r\n]/g, '')
-		if (/^(星期|周|礼拜)?[一二三四五六日天1-7](上午|下午)?$/.test(text) || ['mon', 'monday', 'tue', 'tuesday', 'wed', 'wednesday', 'thu', 'thursday', 'fri', 'friday', 'sat', 'saturday', 'sun', 'sunday'].includes(text.toLowerCase())) {
+		if (/^(星期|周|礼拜)[一二三四五六日天1-7](上午|下午)?$/.test(text) || /^[一二三四五六日天]$/.test(text) || ['mon', 'monday', 'tue', 'tuesday', 'wed', 'wednesday', 'thu', 'thursday', 'fri', 'friday', 'sat', 'saturday', 'sun', 'sunday'].includes(text.toLowerCase())) {
 			const day = parseDay(text) || (() => {
 				const map = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 }
 				for (const [k, v] of Object.entries(map)) if (text.toLowerCase().startsWith(k)) return v
@@ -499,12 +500,13 @@ export function parseExcelBuffer(arrayBuffer, fileName = '课表.xlsx', options 
 		const totalWeeksToUse = totalWeeks
 
 		const gridHeader = findGridHeader(rows)
+		const listHeader = findListHeader(rows)
 		let parsed = null
-		if (gridHeader) {
+		// 优先匹配出现位置更早的表头：避免清单表的数据行被误判为矩阵表头
+		if (listHeader && (!gridHeader || listHeader.rowIndex <= gridHeader.rowIndex)) {
+			parsed = parseListSheet(rows, listHeader, totalWeeksToUse, defaultReminderMinutes, options.sectionTimes || null)
+		} else if (gridHeader) {
 			parsed = parseGridSheet(rows, gridHeader, ws['!merges'] || [], totalWeeksToUse, defaultReminderMinutes)
-		} else {
-			const listHeader = findListHeader(rows)
-			if (listHeader) parsed = parseListSheet(rows, listHeader, totalWeeksToUse, defaultReminderMinutes, options.sectionTimes || null)
 		}
 		if (parsed && (parsed.items.length || parsed.invalidRows.length)) {
 			sheets.push({
@@ -595,7 +597,7 @@ export function downloadBlob(blob, fileName) {
 	return false
 }
 
-export function downloadTemplateExcel() {
+export function buildTemplateExcelUint8() {
 	const listData = [
 		['课程名称', '星期', '节次', '上课周次', '授课教师', '上课教室', '提前提醒', '备注'],
 		['高等数学（上）', '周一', '1-2', '1-16周', '林知远', '博学楼 B204', '15分钟', '带习题册'],
@@ -640,11 +642,15 @@ export function downloadTemplateExcel() {
 	ws3['!cols'] = [{ wch: 96 }]
 	XLSX.utils.book_append_sheet(wb, ws3, '填写说明')
 
-	const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+	return XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+}
+
+export function downloadTemplateExcel() {
+	const out = buildTemplateExcelUint8()
 	return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
 }
 
-export function downloadCoursesExcel(courses, term, sectionTimes = null) {
+export function buildCoursesExcelUint8(courses, term, sectionTimes = null) {
 	const rows = [
 		['课程名称', '星期', '节次', '上课时间', '开始节次', '结束节次', '上课周次', '授课教师', '上课教室', '提前提醒', '课程分类', '备注'],
 		...courses.slice().sort((a, b) => a.day - b.day || a.startSection - b.startSection).map((course) => {
@@ -669,6 +675,10 @@ export function downloadCoursesExcel(courses, term, sectionTimes = null) {
 	const ws = XLSX.utils.aoa_to_sheet(rows)
 	ws['!cols'] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 22 }, { wch: 14 }, { wch: 22 }, { wch: 12 }, { wch: 14 }, { wch: 34 }]
 	XLSX.utils.book_append_sheet(wb, ws, '课程清单')
-	const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+	return XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+}
+
+export function downloadCoursesExcel(courses, term, sectionTimes = null) {
+	const out = buildCoursesExcelUint8(courses, term, sectionTimes)
 	return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
 }

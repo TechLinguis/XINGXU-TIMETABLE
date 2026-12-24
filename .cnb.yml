@@ -78,14 +78,11 @@ main:
 
             git config user.name "CNB Sync Bot"
             git config user.email "bot@users.noreply.cnb.cool"
-            git checkout --orphan sync-report-tmp 2>/dev/null || git checkout --orphan sync-report-tmp
-            git rm -rf . >/dev/null 2>&1 || true
-            cp "$REPORT" ./SYNC-REPORT.md
-            echo "$push_ok" > ./SYNC-OK
-            git add SYNC-REPORT.md SYNC-OK
-            git commit -m "chore: github sync report [skip ci]"
+            BLOB=$(git hash-object -w "$REPORT")
+            TREE=$(printf "100644 blob %s\tSYNC-REPORT.md\n" "$BLOB" | git mktree)
+            COMMIT=$(echo "chore: update github sync report" | git commit-tree "$TREE")
             if [ -n "${CNB_TOKEN:-}" ]; then
-              GH_AUTH_USER="${CNB_TOKEN_USER_NAME:-cnb}" GH_AUTH_PASS="$CNB_TOKEN" git -c credential.helper= push -f "https://cnb.cool/${CNB_REPO_SLUG:-bugcool/XINGXU-TIMETABLE}.git" HEAD:refs/heads/sync-report >/dev/null 2>&1 || true
+              GH_AUTH_USER="${CNB_TOKEN_USER_NAME:-cnb}" GH_AUTH_PASS="$CNB_TOKEN" git -c credential.helper= push -f "https://cnb.cool/${CNB_REPO_SLUG:-bugcool/XINGXU-TIMETABLE}.git" "$COMMIT:refs/heads/sync-report" >/dev/null 2>&1 || true
             fi
 
             if [ "$push_ok" = "true" ]; then

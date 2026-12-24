@@ -132,7 +132,7 @@
 			checkUpdate() {
 				uni.showModal({
 					title: '检查更新',
-					content: `当前版本 ${this.appInfo.versionLabel}（Build ${this.appInfo.versionCode}）\n已是最新版本，感谢使用${this.appInfo.name}！`,
+					content: `当前版本 ${this.appInfo.versionLabel}（Build ${this.appInfo.versionCode}）\n\n${this.appInfo.versionLabel} 更新内容：\n${(this.appInfo.releaseNotes || []).map((item, i) => `${i + 1}. ${item}`).join('\n')}`,
 					showCancel: false,
 					confirmText: '知道了',
 					confirmColor: '#2D4CFF'

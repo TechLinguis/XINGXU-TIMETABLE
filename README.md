@@ -7,7 +7,7 @@
 | 项目信息 | 内容 |
 | --- | --- |
 | 软件名 | 星序课表 |
-| 版本号 | V1.0.0（Build 100） |
+| 版本号 | V1.0.1（Build 101） |
 | 软件开发者 | 科技语者 |
 | 辅助 AI 工具 | WorkBuddy |
 | 开源许可证 | [MIT License](./LICENSE) |
@@ -25,6 +25,13 @@ npm run dev:h5
 仓库已配置 `.cnb.yml`，推送到 `main` 分支或提交 PR 时会自动在 CNB 云原生构建中安装依赖并执行 H5 生产构建验证。
 
 ---
+
+## V1.0.1 更新日志（真机修复版）
+
+- **修复安卓真机模板下载与 Excel/日历导出失败**：去除 App 逻辑层对 `Blob`/`FileReader` 的依赖，改用 `Uint8Array` 与原生 `FileOutputStream` 写入应用私有文档目录（无需存储权限），导出后可直接调起 WPS/日历打开。
+- **修复安卓真机无法上传表格**：弃用 App 端不支持的 `<input type="file">` 路径，改用 Native.js 系统文件选择器（`ACTION_OPEN_DOCUMENT`）+ `ContentResolver` 读取真实文件字节（兼容 `content://` 路径与微信/云盘下载文件），完整保护系统 `onActivityResult` 回调。
+- **修复课表海报无法保存**：App 端改用 `uni.createCanvasContext` 原生画布绘制并导出 1080×1920 PNG，通过 `uni.saveImageToPhotosAlbum` 一键存入相册（权限受限时自动兜底存文件）。
+- **修复系统通知无法发送**：移除对未打包 Push 模块 `plus.push` 的依赖，改用 Android 原生 `NotificationManager` + 高优先级通知渠道发送本地通知，并在提醒页新增「系统通知权限设置」跳转入口。
 
 ## 功能特性
 
@@ -172,7 +179,7 @@ node scripts/generate-splash.mjs
 
 ## Android 权限说明（精简配置）
 
-`manifest.json` 中 `app-plus.distribute.android` 已按最小必要原则配置权限（`custompermissions: true`）：
+`manifest.json` 中 `app-plus.distribute.android` 已按最小必要原则配置权限（`custompermissions: true`）。注意：Excel 导入采用系统文档选择器（Storage Access Framework）读取 `content://` URI，**无需申请读取外部存储权限**；Excel 与日历导出写入应用私有 `_doc` 目录，同样**无需存储权限**。
 
 **额外添加的权限（仅 2 项）**
 | 权限 | 用途说明（可用于应用商店权限披露） |
