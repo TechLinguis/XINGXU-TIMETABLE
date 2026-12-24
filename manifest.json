@@ -2,8 +2,8 @@
     "name" : "星序课表",
     "appid" : "__UNI__0E2D11B",
     "description" : "知时而行，星序井然。支持 Excel 导入、系统日历提醒、待办与考勤的移动端课表。",
-    "versionName" : "1.0.1",
-    "versionCode" : "101",
+    "versionName" : "1.0.2",
+    "versionCode" : "102",
     "transformPx" : false,
     /* 5+App特有相关 */
     "app-plus" : {
