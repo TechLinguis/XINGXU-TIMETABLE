@@ -11,6 +11,7 @@
 				<view class="nav-ver-tag">{{ appInfo.versionLabel }}</view>
 			</view>
 		</view>
+		<view class="nav-space" :style="{ height: navTotalHeight + 'px' }"></view>
 
 		<view class="about-content">
 			<!-- 品牌主视觉卡 -->
@@ -120,6 +121,11 @@
 				this.statusBarHeight = 0
 			}
 		},
+		computed: {
+			navTotalHeight() {
+				return this.statusBarHeight + uni.upx2px(100)
+			}
+		},
 		methods: {
 			goBack() {
 				uni.navigateBack({
@@ -162,9 +168,19 @@
 	}
 
 	.about-nav-wrap {
-		background: rgba(244, 240, 230, 0.94);
-		backdrop-filter: blur(12px);
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 120;
+		background: #F4F0E6;
 		border-bottom: 2rpx solid #172033;
+		transform: translateZ(0);
+	}
+
+	.nav-space {
+		width: 100%;
+		flex-shrink: 0;
 	}
 
 	.about-nav {

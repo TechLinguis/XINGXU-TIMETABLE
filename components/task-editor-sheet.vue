@@ -1,7 +1,9 @@
 <template>
 	<view v-if="visible" class="overlay task-editor-overlay" @click="$emit('close')">
-		<view class="editor-sheet task-editor-sheet" @click.stop>
-			<view class="drag-handle"></view>
+		<view class="editor-sheet task-editor-sheet" :class="{ 'sheet-dragging': isDraggingSheet || dragOffsetY !== 0 }" :style="sheetDragStyle" @click.stop>
+			<view class="drag-handle-zone" @touchstart="onHandleTouchStart" @touchmove.stop.prevent="onHandleTouchMove" @touchend="onHandleTouchEnd" @touchcancel="onHandleTouchEnd" @mousedown="onHandleMouseDown" @click.stop>
+				<view class="drag-handle"></view>
+			</view>
 			<view class="editor-header">
 				<text class="header-cancel pressable" @click="$emit('close')">取消</text>
 				<text class="header-title">{{ task ? '编辑待办' : '新建待办' }}</text>
@@ -116,10 +118,12 @@
 	import AppIcon from './app-icon.vue'
 	import { TASK_TYPES, PRIORITY_OPTIONS } from '../utils/study-tools.js'
 	import { formatDate, addDays } from '../utils/timetable.js'
+	import sheetDragMixin from '../utils/sheet-drag.js'
 
 	export default {
 		name: 'TaskEditorSheet',
 		components: { AppIcon },
+		mixins: [sheetDragMixin],
 		props: {
 			visible: { type: Boolean, default: false },
 			task: { type: Object, default: null },
@@ -229,6 +233,44 @@
 		overflow: hidden;
 		border-top: 3rpx solid #172033;
 		box-shadow: 0 -12rpx 0 #D5F552;
+	}
+
+	.drag-handle-zone {
+		position: relative;
+		z-index: 5;
+		width: 100%;
+		height: 28rpx;
+		touch-action: none;
+		user-select: none;
+		cursor: grab;
+		flex-shrink: 0;
+	}
+
+	.drag-handle-zone::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		height: 112rpx;
+	}
+
+	.drag-handle-zone:active {
+		cursor: grabbing;
+	}
+
+	.task-editor-sheet .drag-handle-zone .drag-handle {
+		pointer-events: none;
+		position: absolute;
+		left: 50%;
+		top: 14rpx;
+		transform: translateX(-50%);
+		margin: 0;
+	}
+
+	.sheet-dragging {
+		animation: none !important;
+		will-change: transform;
 	}
 
 	.task-editor-sheet .drag-handle {

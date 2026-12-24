@@ -13,23 +13,6 @@
 			<view class="prism prism-two"></view>
 		</view>
 
-		<!-- 应用内通知横幅 -->
-		<view v-if="banner.visible" class="notification-banner" :style="{ top: (statusBarHeight + 12) + 'px' }" @click="openBannerCourse">
-			<view class="nb-icon">
-				<app-icon name="bell" size="36" color="white" />
-			</view>
-			<view class="nb-body">
-				<view class="nb-head-line">
-					<text class="nb-title">{{ banner.title }}</text>
-					<text class="nb-time">现在</text>
-				</view>
-				<text class="nb-message">{{ banner.message }}</text>
-			</view>
-			<view class="nb-close" @click.stop="dismissBanner">
-				<app-icon name="close" size="26" color="white" />
-			</view>
-		</view>
-
 		<!-- 顶部品牌与标题 -->
 		<view class="header-wrap">
 			<view :style="{ height: statusBarHeight + 'px' }"></view>
@@ -312,13 +295,7 @@
 				termSheetVisible: false,
 				timer: null,
 				notifiedKeys: {},
-				bannerTimer: null,
-				banner: {
-					visible: false,
-					courseId: '',
-					title: '',
-					message: ''
-				},
+				lastTestReminderAt: 0,
 				lastImportBatch: null,
 				tasks: [],
 				attendanceMap: {},
@@ -429,7 +406,6 @@
 		},
 		beforeUnmount() {
 			if (this.timer) clearInterval(this.timer)
-			if (this.bannerTimer) clearTimeout(this.bannerTimer)
 		},
 		methods: {
 			courseTimes(course) {
@@ -867,24 +843,15 @@
 				}
 				// #endif
 			},
-			showInAppBanner(course, customTitle, customMessage) {
-				this.banner = {
-					visible: true,
-					courseId: course ? course.id : '',
-					title: customTitle || '上课提醒',
-					message: customMessage || ''
-				}
-				if (this.bannerTimer) clearTimeout(this.bannerTimer)
-				this.bannerTimer = setTimeout(() => {
-					this.banner.visible = false
-				}, 7000)
-			},
 			async sendTestReminder() {
+				const nowMs = Date.now()
+				if (nowMs - this.lastTestReminderAt < 1500) return
+				this.lastTestReminderAt = nowMs
+
 				const sample = this.termCourses.find((course) => course.day === getDayOfWeek(this.now)) || this.termCourses[0]
 				const message = sample
 					? `${sample.name} · ${getSectionLabel(sample)} · ${sample.room || '待定教室'}`
 					: '这是一条测试提醒，上课前记得带好书和水杯哦'
-				this.showInAppBanner(sample, '上课提醒 · 测试通知', message)
 				this.feedbackVibrate()
 
 				// #ifdef APP-PLUS
@@ -895,7 +862,7 @@
 				if (!enabled) {
 					uni.showModal({
 						title: '系统通知权限未开启',
-						content: '通知权限被系统关闭了，开启后才能在手机通知栏收到上课与待办提醒。\n\n上方应用内横幅已为你预览提醒效果，点击「去开启」可前往系统设置允许通知。',
+						content: '通知权限被系统关闭了，开启后才能在手机通知栏收到上课与待办提醒。点击「去开启」可前往系统设置允许通知。',
 						confirmText: '去开启',
 						cancelText: '知道了',
 						success: (r) => {
@@ -922,7 +889,10 @@
 				// #endif
 
 				// #ifndef APP-PLUS
-				this.sendBrowserNotification('星序课表 · 测试提醒', message)
+				const browserSent = this.sendBrowserNotification('星序课表 · 测试提醒', message)
+				if (!browserSent || !browserSent.ok) {
+					uni.showToast({ title: '已触发测试提醒（浏览器通知权限未授予）', icon: 'none', duration: 2500 })
+				}
 				// #endif
 			},
 			handleOpenNotificationSettings() {
@@ -960,7 +930,6 @@
 							this.notifiedKeys[key] = true
 							const startTime = this.courseTimes(course).start
 							const message = `${course.name} 将于 ${startTime} 在 ${course.room} 上课，请提前出发`
-							this.showInAppBanner(course, `上课提醒 · 提前${advance}分钟`, message)
 							this.sendBrowserNotification('星序课表 · 即将上课', message)
 							this.feedbackVibrate()
 						}
@@ -975,22 +944,12 @@
 					const key = `task_${task.id}_${triggerMs}`
 					if (nowMs >= triggerMs && nowMs < triggerMs + 120000 && !this.notifiedKeys[key]) {
 						this.notifiedKeys[key] = true
-						const linkedCourse = this.courses.find((c) => c.id === task.courseId) || null
 						const timeText = `${String(task.dueDate).slice(5)} ${task.dueTime}`
 						const message = `「${task.title}」将于 ${timeText} 截止，记得按时完成`
-						this.showInAppBanner(linkedCourse, `待办提醒 · ${task.type}`, message)
 						this.sendBrowserNotification('星序课表 · 待办截止提醒', message)
 						this.feedbackVibrate()
 					}
 				})
-			},
-			dismissBanner() {
-				this.banner.visible = false
-			},
-			openBannerCourse() {
-				const target = this.courses.find((item) => item.id === this.banner.courseId)
-				this.banner.visible = false
-				if (target) this.openCourseDetail(target)
 			},
 			confirmRestoreDefaults() {
 				uni.showModal({
@@ -1288,77 +1247,4 @@
 		font-weight: 650;
 	}
 
-	.notification-banner {
-		position: fixed;
-		left: 50%;
-		transform: translateX(-50%);
-		width: calc(100% - 32px);
-		max-width: 492px;
-		z-index: 1300;
-		background: rgba(28, 32, 60, 0.96);
-		backdrop-filter: blur(14px);
-		border-radius: 26rpx;
-		padding: 22rpx 20rpx;
-		box-shadow: 0 18rpx 40rpx rgba(18, 22, 45, 0.32);
-		display: flex;
-		align-items: center;
-		gap: 16rpx;
-		color: #FFFFFF;
-		animation: bannerDrop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.nb-icon {
-		width: 72rpx;
-		height: 72rpx;
-		border-radius: 22rpx;
-		background: #635BFF;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-	}
-
-	.nb-body {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 8rpx;
-	}
-
-	.nb-head-line {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.nb-title {
-		font-size: 25rpx;
-		font-weight: 650;
-		color: #FFFFFF;
-	}
-
-	.nb-time {
-		font-size: 20rpx;
-		color: rgba(255, 255, 255, 0.55);
-	}
-
-	.nb-message {
-		font-size: 23rpx;
-		color: rgba(255, 255, 255, 0.86);
-		line-height: 1.45;
-	}
-
-	.nb-close {
-		width: 48rpx;
-		height: 48rpx;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	@keyframes bannerDrop {
-		from { opacity: 0; margin-top: -40rpx; }
-		to { opacity: 1; margin-top: 0; }
-	}
 </style>

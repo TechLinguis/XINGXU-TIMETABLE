@@ -1,7 +1,9 @@
 <template>
 	<view v-if="visible && course" class="overlay" @click="handleMaskClick">
-		<view class="detail-sheet" @click.stop>
-			<view class="drag-handle"></view>
+		<view class="detail-sheet" :class="{ 'sheet-dragging': isDraggingSheet || dragOffsetY !== 0 }" :style="sheetDragStyle" @click.stop>
+			<view class="drag-handle-zone" @touchstart="onHandleTouchStart" @touchmove.stop.prevent="onHandleTouchMove" @touchend="onHandleTouchEnd" @touchcancel="onHandleTouchEnd" @mousedown="onHandleMouseDown" @click.stop>
+				<view class="drag-handle"></view>
+			</view>
 
 			<scroll-view scroll-y class="detail-scroll">
 				<!-- 彩色头部 -->
@@ -179,10 +181,12 @@
 	import AppIcon from './app-icon.vue'
 	import { DAY_NAMES, DAY_FULL_NAMES, getColorTheme, getCourseTimes, getSectionLabel, getWeekLabel, normalizeSectionTimes } from '../utils/timetable.js'
 	import { getTaskDueInfo, sortTasks, summarizeAttendance } from '../utils/study-tools.js'
+	import sheetDragMixin from '../utils/sheet-drag.js'
 
 	export default {
 		name: 'CourseDetailSheet',
 		components: { AppIcon },
+		mixins: [sheetDragMixin],
 		props: {
 			visible: { type: Boolean, default: false },
 			course: { type: Object, default: null },
@@ -288,6 +292,45 @@
 		background: #D6DAE5;
 		margin: 16rpx auto 12rpx;
 		flex-shrink: 0;
+	}
+
+	.drag-handle-zone {
+		position: relative;
+		z-index: 5;
+		width: 100%;
+		height: 36rpx;
+		touch-action: none;
+		user-select: none;
+		cursor: grab;
+		flex-shrink: 0;
+	}
+
+	.drag-handle-zone::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		height: 112rpx;
+	}
+
+	.drag-handle-zone:active {
+
+		cursor: grabbing;
+	}
+
+	.drag-handle-zone .drag-handle {
+		pointer-events: none;
+		position: absolute;
+		left: 50%;
+		top: 16rpx;
+		transform: translateX(-50%);
+		margin: 0;
+	}
+
+	.sheet-dragging {
+		animation: none !important;
+		will-change: transform;
 	}
 
 	.detail-scroll {

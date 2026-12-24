@@ -1137,17 +1137,6 @@
 		box-shadow: 6rpx 8rpx 0 #172033 !important;
 	}
 
-	page .app-shell .notification-banner {
-		background: #172033 !important;
-		backdrop-filter: none !important;
-		border: 2.5rpx solid #172033;
-		box-shadow: 6rpx 7rpx 0 #D5F552 !important;
-	}
-
-	page .app-shell .nb-icon {
-		background: #FF5A36 !important;
-	}
-
 	/* 裸区文字加纸面小标签底，既防背景色块干扰又强化组件细节 */
 	page .app-shell .timeline-time {
 		background: #FFFDF8;

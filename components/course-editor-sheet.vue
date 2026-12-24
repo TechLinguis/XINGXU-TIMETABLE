@@ -1,7 +1,9 @@
 <template>
 	<view v-if="visible" class="overlay" @click="handleMaskClick">
-		<view class="editor-sheet" @click.stop>
-			<view class="drag-handle"></view>
+		<view class="editor-sheet" :class="{ 'sheet-dragging': isDraggingSheet || dragOffsetY !== 0 }" :style="sheetDragStyle" @click.stop>
+			<view class="drag-handle-zone" @touchstart="onHandleTouchStart" @touchmove.stop.prevent="onHandleTouchMove" @touchend="onHandleTouchEnd" @touchcancel="onHandleTouchEnd" @mousedown="onHandleMouseDown" @click.stop>
+				<view class="drag-handle"></view>
+			</view>
 			<view class="editor-header">
 				<text class="header-cancel pressable" @click="$emit('close')">取消</text>
 				<text class="header-title">{{ course ? '编辑课程' : '新增课程' }}</text>
@@ -243,10 +245,12 @@
 <script>
 	import AppIcon from './app-icon.vue'
 	import { DAY_NAMES, SECTIONS, COURSE_COLORS, getColorTheme, getWeekLabel, timeToMinutes, normalizeSectionTimes } from '../utils/timetable.js'
+	import sheetDragMixin from '../utils/sheet-drag.js'
 
 	export default {
 		name: 'CourseEditorSheet',
 		components: { AppIcon },
+		mixins: [sheetDragMixin],
 		props: {
 			visible: { type: Boolean, default: false },
 			course: { type: Object, default: null },
@@ -481,6 +485,45 @@
 		background: #D6DAE5;
 		margin: 14rpx auto 6rpx;
 		flex-shrink: 0;
+	}
+
+	.drag-handle-zone {
+		position: relative;
+		z-index: 5;
+		width: 100%;
+		height: 28rpx;
+		touch-action: none;
+		user-select: none;
+		cursor: grab;
+		flex-shrink: 0;
+	}
+
+	.drag-handle-zone::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		height: 112rpx;
+	}
+
+	.drag-handle-zone:active {
+
+		cursor: grabbing;
+	}
+
+	.drag-handle-zone .drag-handle {
+		pointer-events: none;
+		position: absolute;
+		left: 50%;
+		top: 14rpx;
+		transform: translateX(-50%);
+		margin: 0;
+	}
+
+	.sheet-dragging {
+		animation: none !important;
+		will-change: transform;
 	}
 
 	.editor-header {
