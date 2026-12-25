@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+	<title>星序课表 · 知时而行，星序井然</title>
+	<meta name="description" content="星序课表是一款高颜值、开源免费的移动端课表与学习助手。支持周课表、单双周、自定义上下课时间、Excel 智能导入、系统日历提醒、DDL 待办与高清海报。" />
+	<meta name="theme-color" content="#F4F0E6" />
+	<link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+	<link rel="stylesheet" href="styles.css" />
+</head>
+<body data-app-url="http://127.0.0.1:5173/">
+	<!-- 顶部固定导航 -->
+	<header class="site-header" id="top">
+		<div class="container header-inner">
+			<a href="#top" class="brand" aria-label="星序课表官网首页">
+				<span class="brand-logo-wrap">
+					<img src="assets/logo.svg" alt="星序课表 Logo" class="brand-logo" />
+				</span>
+				<span class="brand-texts">
+					<strong class="brand-name">星序课表</strong>
+					<small class="brand-sub">XINGXU TIMETABLE</small>
+				</span>
+				<span class="brand-ver">V1.0.4</span>
+			</a>
+
+			<nav class="main-nav" id="mainNav" aria-label="主导航">
+				<a href="#features">功能亮点</a>
+				<a href="#screenshots">界面实拍</a>
+				<a href="#excel-lab">在线解析 Excel</a>
+				<a href="#download">获取与开源</a>
+				<div class="nav-mobile-actions">
+					<a class="btn btn-primary btn-block" href="assets/星序课表-Excel导入模板.xlsx" download>下载 Excel 模板</a>
+				</div>
+			</nav>
+
+			<div class="header-actions">
+				<a class="btn btn-ghost header-repo-btn" href="https://cnb.cool/bugcool/XINGXU-TIMETABLE" target="_blank" rel="noopener">
+					<span>开源仓库</span>
+					<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+				</a>
+				<a class="btn btn-primary" href="#download">获取软件</a>
+				<button class="menu-toggle" id="menuToggle" type="button" aria-label="展开导航菜单" aria-expanded="false">
+					<span></span><span></span><span></span>
+				</button>
+			</div>
+		</div>
+	</header>
+
+	<main>
+		<!-- Hero 主视觉 -->
+		<section class="hero">
+			<div class="hero-grid-bg" aria-hidden="true"></div>
+			<div class="container hero-layout">
+				<div class="hero-copy reveal">
+					<div class="kicker-badge">01 / KNOW TIME · KEEP ORDER</div>
+					<h1 class="hero-title">
+						知时而行，<br />
+						<span class="highlight-block">星序井然。</span>
+					</h1>
+					<p class="hero-desc">
+						一款懂大学生作息的课表与学习助手。周课表、单双周、自定义上下课时间、学校表格一键导入，再加上作业截止提醒与课堂考勤——把每一周安排得清清爽爽。
+					</p>
+
+					<div class="hero-cta">
+						<a class="btn btn-primary btn-lg" href="#excel-lab">
+							<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>
+							<span>在线解析课表 Excel</span>
+						</a>
+						<a class="btn btn-lime btn-lg" href="assets/星序课表-Excel导入模板.xlsx" download>下载标准模板</a>
+						<a class="btn btn-outline btn-lg" href="#screenshots">看看长什么样</a>
+					</div>
+
+					<div class="hero-meta">
+						<div class="meta-item">
+							<span class="meta-label">开发者</span>
+							<strong class="meta-value">科技语者</strong>
+						</div>
+						<span class="meta-divider" aria-hidden="true"></span>
+						<div class="meta-item">
+							<span class="meta-label">辅助AI工具</span>
+							<span class="ai-chip"><i class="dot"></i>WorkBuddy</span>
+						</div>
+						<span class="meta-divider" aria-hidden="true"></span>
+						<div class="meta-item">
+							<span class="meta-label">开源协议</span>
+							<strong class="meta-value">MIT License</strong>
+						</div>
+					</div>
+				</div>
+
+				<div class="hero-visual reveal delay-1">
+					<div class="geo-circle-lime" aria-hidden="true"></div>
+					<div class="geo-square-blue" aria-hidden="true"></div>
+					<div class="geo-ring" aria-hidden="true"></div>
+					<div class="geo-checker" aria-hidden="true"></div>
+
+					<div class="sticker-sticker sticker-top">✦ 单双周 · 跨周都支持</div>
+
+					<div class="phone-mockup hero-phone">
+						<div class="phone-notch"></div>
+						<div class="phone-screen">
+							<img id="heroShot" src="assets/screenshots/week.png" alt="星序课表 周课表界面" />
+						</div>
+					</div>
+
+					<div class="hero-switcher" role="tablist" aria-label="切换预览界面">
+						<button type="button" class="hs-btn active" data-shot="week" role="tab" aria-selected="true">周课表</button>
+						<button type="button" class="hs-btn" data-shot="today" role="tab" aria-selected="false">今日</button>
+						<button type="button" class="hs-btn" data-shot="toolbox" role="tab" aria-selected="false">工具箱</button>
+						<button type="button" class="hs-btn" data-shot="reminder" role="tab" aria-selected="false">提醒</button>
+					</div>
+
+					<div class="sticker-sticker sticker-bottom">导入即排课 ⚡</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 跑马灯特性带 -->
+		<div class="marquee-band" aria-hidden="true">
+			<div class="marquee-track">
+				<span>周课表网格 ✦ 今日倒计时 ✦ 6–12 节自适应节次 ✦ 单双周与跨周 ✦ 自定义上下课时间 ✦ Excel 智能导入 ✦ 原生系统通知 ✦ 日历闹钟导出 ✦ DDL 待办与考勤 ✦ 1080P 海报壁纸 ✦&nbsp;</span>
+				<span>周课表网格 ✦ 今日倒计时 ✦ 6–12 节自适应节次 ✦ 单双周与跨周 ✦ 自定义上下课时间 ✦ Excel 智能导入 ✦ 原生系统通知 ✦ 日历闹钟导出 ✦ DDL 待办与考勤 ✦ 1080P 海报壁纸 ✦&nbsp;</span>
+			</div>
+		</div>
+
+		<!-- 数据概览 -->
+		<section class="stats-strip">
+			<div class="container stats-grid reveal">
+				<div class="stat-box stat-blue">
+					<strong class="stat-num">6–12</strong>
+					<span class="stat-label">每天节数自由设定</span>
+				</div>
+				<div class="stat-box stat-lime">
+					<strong class="stat-num">2 种</strong>
+					<span class="stat-label">清单 / 矩阵双格式导入</span>
+				</div>
+				<div class="stat-box stat-coral">
+					<strong class="stat-num">1080P</strong>
+					<span class="stat-label">高清海报一键出图</span>
+				</div>
+				<div class="stat-box stat-paper">
+					<strong class="stat-num">0 冗余</strong>
+					<span class="stat-label">无相机/IMEI 权限 · 数据存本机</span>
+				</div>
+			</div>
+		</section>
+
+		<!-- 核心功能 Bento 网格 -->
+		<section class="section" id="features">
+			<div class="container">
+				<div class="section-head reveal">
+					<div class="kicker-badge dark">02 / CORE FEATURES</div>
+					<h2 class="section-title">好看只是表面，好用才是日常</h2>
+					<p class="section-desc">围绕真实大学课表场景打磨的每个细节，从开学导入课表到期末复习，一个应用全搞定。</p>
+				</div>
+
+				<div class="bento-grid">
+					<article class="bento-card bento-hero reveal">
+						<div class="bento-tag">核心视图</div>
+						<h3>周课表 × 今日课程，双视角清晰</h3>
+						<p>左侧同时展示节次号、上课与下课时间；单双周与不连续周次支持浅色预览或隐藏；重叠课程自动并排分栏。今日视图提供课程进度、上课倒计时与假期倒数日。</p>
+						<ul class="check-list">
+							<li>星期表头一键跳转到对应日期的今日视图</li>
+							<li>按课程名 / 教师 / 教室精确搜索与筛选</li>
+							<li>一键复制当日完整课表文字发给同学</li>
+						</ul>
+						<div class="bento-deco-grid" aria-hidden="true"></div>
+					</article>
+
+					<article class="bento-card bento-lime reveal">
+						<div class="bento-tag dark-tag">效率神器</div>
+						<h3>Excel 课表智能导入</h3>
+						<p>不再对着教务系统手动抄课表。直接上传教务导出的原表，自动识别课程、教师、教室、节次、单双周与跨周区间，导入前预览确认。</p>
+						<div class="mini-table" aria-hidden="true">
+							<div class="mt-row mt-head"><span>课程</span><span>周次</span><span>节次</span></div>
+							<div class="mt-row"><span>高等数学</span><span>1-16周</span><span>1-2节</span></div>
+							<div class="mt-row"><span>大学英语</span><span>单周</span><span>3-4节</span></div>
+						</div>
+						<a href="#excel-lab" class="text-link">现在就在线试一下 →</a>
+					</article>
+
+					<article class="bento-card bento-paper reveal">
+						<div class="bento-tag">灵活作息</div>
+						<h3>上下课时间自由定义</h3>
+						<p>学校每天只有 8 节？直接把总节数设成 8 节。全校作息改到 8:30 上课？设置里批量改。某节课特殊在 13:20–14:05？单门课独立设定时间。</p>
+						<div class="time-pill-demo"><span>13:20</span><em>—</em><span>14:05</span><small>自定义</small></div>
+					</article>
+
+					<article class="bento-card bento-coral-soft reveal">
+						<div class="bento-tag">准时提醒</div>
+						<h3>系统通知 + 原生日历双保障</h3>
+						<p>App 内置本地通知直达手机系统通知栏；也可一键导出 <code>.ics</code> 日历文件，按真实上课周次生成带提前闹钟的日程，导入系统日历后锁屏也能响铃。</p>
+					</article>
+
+					<article class="bento-card bento-amber reveal">
+						<div class="bento-tag">学习闭环</div>
+						<h3>DDL 待办 + 课堂考勤</h3>
+						<p>下课后顺手在课程详情里记下作业和考试截止时间，到期自动提醒。课堂考勤打卡已出勤 / 请假 / 缺勤，出勤率自动算好。</p>
+						<div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
+						<div class="progress-caption">本学期示例出勤率 <strong>92%</strong></div>
+					</article>
+
+					<article class="bento-card bento-paper reveal">
+						<div class="bento-tag">分享与安心</div>
+						<h3>高清海报 + 隐私最小化</h3>
+						<p>生成 1080×1920 高清包豪斯海报存进相册，或者一键查询某天连空自习时段。所有课程与待办数据只存在你的手机本地，清空学期也能随时恢复示例数据。</p>
+					</article>
+				</div>
+			</div>
+		</section>
+
+		<!-- 界面实拍画廊 -->
+		<section class="section section-alt" id="screenshots">
+			<div class="container">
+				<div class="section-head reveal">
+					<div class="kicker-badge dark">03 / INTERFACE GALLERY</div>
+					<h2 class="section-title">真机界面实拍，所见即所得</h2>
+					<p class="section-desc">延续 New Bauhaus 包豪斯编辑室美学：暖纸网格、墨线描边、硬边投影与明快色砖。点击下方标签切换查看。</p>
+				</div>
+
+				<div class="gallery-layout reveal">
+					<div class="gallery-left">
+						<div class="gallery-tabs" role="tablist" aria-label="界面实拍选择">
+							<button type="button" class="g-tab active" data-gallery="week" role="tab" aria-selected="true">
+								<span class="g-num">01</span><span>周课表</span>
+							</button>
+							<button type="button" class="g-tab" data-gallery="today" role="tab" aria-selected="false">
+								<span class="g-num">02</span><span>今日课程</span>
+							</button>
+							<button type="button" class="g-tab" data-gallery="toolbox" role="tab" aria-selected="false">
+								<span class="g-num">03</span><span>课表工具箱</span>
+							</button>
+							<button type="button" class="g-tab" data-gallery="reminder" role="tab" aria-selected="false">
+								<span class="g-num">04</span><span>上课提醒</span>
+							</button>
+						</div>
+
+						<div class="gallery-desc-card" id="galleryDesc">
+							<h3 id="galleryTitle">一眼看清整周安排</h3>
+							<p id="galleryText">左侧完整显示每节课的上课与下课时间，今日列高亮并带有当前时间指示线。非本周课程以浅色呈现，点一下表头星期就能切到那天看详情。</p>
+							<ul id="galleryPoints">
+								<li>支持第 1–20 周快速切换与「本周」定位</li>
+								<li>搜索课程名、教师或教室即时高亮过滤</li>
+								<li>右上角一键记一门新课</li>
+							</ul>
+						</div>
+					</div>
+
+					<div class="gallery-right">
+						<div class="phone-mockup gallery-phone" id="galleryPhoneBtn" role="button" tabindex="0" title="点击放大查看">
+							<div class="phone-notch"></div>
+							<div class="phone-screen">
+								<img id="galleryShot" src="assets/screenshots/week.png" alt="界面实拍" />
+							</div>
+						</div>
+						<p class="zoom-hint">点击图片可放大查看原图</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 在线 Excel 解析体验 -->
+		<section class="section" id="excel-lab">
+			<div class="container">
+				<div class="section-head reveal">
+					<div class="kicker-badge">04 / EXCEL LAB · 在线体验</div>
+					<h2 class="section-title">不用装 App，先试试表格解析</h2>
+					<p class="section-desc">下载标准模板直接修改，或者把你手里的课表 Excel 拖进来试试识别效果。<strong>所有解析均在当前浏览器本地完成，文件不会上传到任何服务器。</strong></p>
+				</div>
+
+				<div class="lab-grid reveal">
+					<div class="lab-panel">
+						<div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="选择或拖入 Excel 文件">
+							<div class="dz-icon">
+								<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+							</div>
+							<strong class="dz-title" id="dzTitle">点击选择或拖入 Excel 表格</strong>
+							<span class="dz-sub">支持 .xlsx / .xls / .csv（纯本地解析，不上传文件）</span>
+							<input type="file" id="excelInput" accept=".xlsx,.xls,.csv" hidden />
+						</div>
+
+						<div class="lab-actions">
+							<button type="button" class="btn btn-primary" id="sampleBtn">载入示例课表试试</button>
+							<a class="btn btn-lime" href="assets/星序课表-Excel导入模板.xlsx" download>下载官方导入模板</a>
+							<button type="button" class="btn btn-outline" id="clearLabBtn" hidden>清空预览</button>
+						</div>
+
+						<div class="lab-tips">
+							<strong>支持的表格格式：</strong>
+							<ul>
+								<li><b>课程清单</b>：一行一门课，表头包含「课程名、星期、节次 / 上课时间、教师、教室、周次、单双周」等即可自动识别（也支持 `1-8,10-16周` 跨周写法与 `08:00-09:40` 时间段换算）。</li>
+								<li><b>周课表矩阵</b>：周一～周日作为列、节次作为行的教务表格（支持合并单元格自动识别）。</li>
+							</ul>
+						</div>
+					</div>
+
+					<div class="lab-result" id="labResult">
+						<div class="lr-placeholder" id="lrPlaceholder">
+							<div class="placeholder-mark">Excel</div>
+							<p>解析结果会显示在这里</p>
+							<small>左侧选择文件，或点「载入示例课表试试」</small>
+						</div>
+						<div class="lr-content" id="lrContent" hidden>
+							<div class="lr-header">
+								<div>
+									<strong id="lrFileName">课表预览</strong>
+									<span id="lrSummary" class="lr-summary"></span>
+								</div>
+								<span class="local-safe-badge">✓ 本地解析</span>
+							</div>
+							<div class="lr-table-wrap">
+								<table class="lr-table">
+									<thead>
+										<tr><th>状态</th><th>课程名称</th><th>星期</th><th>节次</th><th>周次</th><th>教师 / 教室</th></tr>
+									</thead>
+									<tbody id="lrTableBody"></tbody>
+								</table>
+							</div>
+							<p class="lr-hint" id="lrHint"></p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 下载与开源 -->
+		<section class="section section-download" id="download">
+			<div class="container">
+				<div class="section-head reveal">
+					<div class="kicker-badge dark">05 / DOWNLOAD & OPEN SOURCE</div>
+					<h2 class="section-title">免费、开源，放心用</h2>
+					<p class="section-desc">软件本体遵循 MIT 开源许可证（第三方组件遵循其各自开源许可）。你可以直接使用安装包，也可以自己拉取源码打包。</p>
+				</div>
+
+				<div class="download-grid reveal">
+					<div class="dl-card dl-main">
+						<div class="dl-top">
+							<img src="assets/logo.svg" alt="星序课表图标" width="64" height="64" />
+							<div>
+								<h3>星序课表 · Android 版</h3>
+								<span class="dl-version">V1.0.4（Build 104）</span>
+							</div>
+						</div>
+						<p class="dl-desc">移动端原生应用体验，支持本地存储、原生文件导入导出、系统通知栏提醒与高清海报保存到相册。</p>
+						<div class="dl-actions">
+							<a class="btn btn-lime btn-lg" href="https://cnb.cool/bugcool/XINGXU-TIMETABLE" target="_blank" rel="noopener">前往 CNB 仓库获取 ↗</a>
+							<a class="btn btn-outline btn-lg" href="https://cnb.cool/bugcool/XINGXU-TIMETABLE/-/releases" target="_blank" rel="noopener">查看发行版 Releases</a>
+						</div>
+						<p class="dl-note">提示：若在 Releases 中尚未发布 APK 安装包，可在仓库拉取源码后通过 HBuilderX「发行 → 原生App-云打包」一键生成 Android APK（安装包版本与本页所示软件版本一致）。</p>
+					</div>
+
+					<div class="dl-card dl-side">
+						<h3>开源仓库与共建</h3>
+						<p>代码公开透明，欢迎 Star、提交 Issue 或 PR。主仓库托管在 CNB，配置有云端自动构建验证。</p>
+						<div class="repo-links">
+							<a class="repo-link-card" href="https://cnb.cool/bugcool/XINGXU-TIMETABLE" target="_blank" rel="noopener">
+								<span class="rl-tag cnb-tag">主仓库</span>
+								<div>
+									<strong>CNB · XINGXU-TIMETABLE</strong>
+									<small>cnb.cool/bugcool/XINGXU-TIMETABLE</small>
+								</div>
+							</a>
+							<a class="repo-link-card" href="https://github.com/TechLinguis/XINGXU-TIMETABLE" target="_blank" rel="noopener">
+								<span class="rl-tag gh-tag">镜像</span>
+								<div>
+									<strong>GitHub 仓库</strong>
+									<small>github.com/TechLinguis/XINGXU-TIMETABLE</small>
+								</div>
+							</a>
+						</div>
+						<div class="tech-chips">
+							<span>uni-app</span><span>Vue 3</span><span>Vite</span><span>SheetJS</span><span>Canvas</span><span>HTML5+</span>
+						</div>
+					</div>
+				</div>
+
+				<div class="license-note reveal">
+					<strong>版权与开源合规说明：</strong>
+					星序课表自有源码采用 MIT License 授权（Copyright © 2026 科技语者），界面调用设备系统字体；启动图使用思源黑体（Noto Sans SC）子集并按 SIL OFL 1.1 规范重命名为 XingXu Sans SC（<a href="assets/OFL-NotoSansSC.txt" target="_blank" rel="noopener">查看 OFL 许可证全文</a>）；Excel 解析库 SheetJS 遵循 Apache-2.0 许可；线性图标参考 Feather Icons（MIT）与 Lucide Icons（ISC）。跨端框架遵循《uni-app 使用许可协议》。
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<footer class="site-footer">
+		<div class="container footer-inner">
+			<div class="footer-brand">
+				<img src="assets/logo.svg" alt="" width="36" height="36" />
+				<div>
+					<strong>星序课表</strong>
+					<small>知时而行，星序井然。</small>
+				</div>
+			</div>
+			<p class="footer-copy">Copyright © 2026 科技语者 · 辅助 AI 工具：<strong>WorkBuddy</strong> · 基于 MIT License 开源</p>
+			<a href="#top" class="back-top">回到顶部 ↑</a>
+		</div>
+	</footer>
+
+	<!-- 图片放大灯箱 -->
+	<div class="lightbox" id="lightbox" hidden>
+		<div class="lightbox-inner" role="dialog" aria-modal="true" aria-label="放大查看界面截图">
+			<button type="button" class="lightbox-close" id="lightboxClose" aria-label="关闭预览">✕</button>
+			<img id="lightboxImg" src="assets/screenshots/week.png" alt="界面大图" />
+		</div>
+	</div>
+
+	<script src="vendor/xlsx.full.min.js"></script>
+	<script src="script.js"></script>
+</body>
+</html>

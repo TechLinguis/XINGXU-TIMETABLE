@@ -7,7 +7,7 @@
 | 项目信息 | 内容 |
 | --- | --- |
 | 软件名 | 星序课表 |
-| 版本号 | V1.0.3（Build 103） |
+| 版本号 | V1.0.4（Build 104） |
 | 软件开发者 | 科技语者 |
 | 辅助 AI 工具 | WorkBuddy |
 | 开源许可证 | [MIT License](./LICENSE) |
@@ -28,6 +28,10 @@ npm run dev:h5
 
 > **版本号规范**：每次完成一个用户交代的功能或修复任务时，发布前将版本号末位递增一档（`V1.0.x` → `V1.0.(x+1)`），并同步更新 `utils/app-info.js`（含 `releaseNotes`）、`manifest.json`（`versionName` / `versionCode`）、`package.json` 与 `package-lock.json`、本文件版本表与更新日志。
 
+## V1.0.4 更新日志（新增品牌官网）
+
+- 新增官方品牌网站目录 `website/`（纯静态 HTML/CSS/JS，无外部 CDN 依赖）：包含包豪斯视觉 Hero、核心功能 Bento 网格、真机实拍画廊、在线 Excel 课表解析体验（纯本地解析不上传）、模板下载与开源/许可说明。
+
 ## V1.0.3 更新日志（安卓表格导入修复版）
 
 - **修复真机导入提示「所选文件内容为空」**：Native.js 不支持向 Java 方法传递 JS 构造的 `byte[]` 参数，导致 `InputStream.read(byte[])` 匹配失败返回空。现改为四级原生读取降级方案（HTML5+ 原生 FileReader → DCloud 原生 `IOUtil.getBytes` → Java NIO `FileChannel.transferFrom` 复制至私有缓存后读取 → 无参单字节 `read()` 兜底），全程以 Base64 字符串跨桥返回，不依赖任何第三方插件与存储权限。
@@ -45,6 +49,15 @@ npm run dev:h5
 - **修复安卓真机无法上传表格**：弃用 App 端不支持的 `<input type="file">` 路径，改用 Native.js 系统文件选择器（`ACTION_OPEN_DOCUMENT`）+ `ContentResolver` 读取真实文件字节（兼容 `content://` 路径与微信/云盘下载文件），完整保护系统 `onActivityResult` 回调。
 - **修复课表海报无法保存**：App 端改用 `uni.createCanvasContext` 原生画布绘制并导出 1080×1920 PNG，通过 `uni.saveImageToPhotosAlbum` 一键存入相册（权限受限时自动兜底存文件）。
 - **修复系统通知无法发送**：移除对未打包 Push 模块 `plus.push` 的依赖，改用 Android 原生 `NotificationManager` + 高优先级通知渠道发送本地通知，并在提醒页新增「系统通知权限设置」跳转入口。
+
+## 软件官网（website/）
+
+项目根目录的 `website/` 是「星序课表」的独立品牌官网：
+- `index.html` / `styles.css` / `script.js`：官网页面与交互逻辑；
+- `assets/`：App 图标、真机界面实拍图（`assets/screenshots/`）、官方 Excel 导入模板与字体 OFL 许可证；
+- `vendor/xlsx.full.min.js`：本地打包的 SheetJS 库（Apache-2.0），用于官网访客在浏览器本地试用 Excel 解析。
+
+本地预览：直接用浏览器打开 `website/index.html`（无需服务器），或在 `website/` 目录运行任意静态服务器。部署上线：把 `website/` 目录原样上传到任意静态托管（GitHub Pages、CNB Pages、对象存储或 Nginx）即可。注意更新 App 界面截图后需重新截取覆盖 `website/assets/screenshots/` 下的图片，软件版本升级时需同步修改 `website/index.html` 中的版本号文案。
 
 ## 功能特性
 
