@@ -7,7 +7,7 @@
 | 项目信息 | 内容 |
 | --- | --- |
 | 软件名 | 星序课表 |
-| 版本号 | V1.0.4（Build 104） |
+| 版本号 | V1.0.5（Build 105） |
 | 软件开发者 | 科技语者 |
 | 辅助 AI 工具 | WorkBuddy |
 | 开源许可证 | [MIT License](./LICENSE) |
@@ -27,6 +27,10 @@ npm run dev:h5
 ---
 
 > **版本号规范**：每次完成一个用户交代的功能或修复任务时，发布前将版本号末位递增一档（`V1.0.x` → `V1.0.(x+1)`），并同步更新 `utils/app-info.js`（含 `releaseNotes`）、`manifest.json`（`versionName` / `versionCode`）、`package.json` 与 `package-lock.json`、本文件版本表与更新日志。
+
+## V1.0.5 更新日志（打通 GitHub 自动同步）
+
+- 更新密钥仓库中的 GitHub 写权限令牌后，打通 CNB → GitHub 自动同步链路；精简 `.cnb.yml` 同步流水线为干净的增量推送脚本。
 
 ## V1.0.4 更新日志（新增品牌官网）
 

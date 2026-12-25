@@ -33,62 +33,23 @@ main:
             export GH_AUTH_USER="${GIT_USERNAME:-${GITHUB_USERNAME:-${GH_USERNAME:-${TWINE_USERNAME:-x-access-token}}}}"
             export GH_AUTH_PASS="${GIT_ACCESS_TOKEN:-${GITHUB_TOKEN:-${GH_TOKEN:-${GIT_PASSWORD:-${TWINE_PASSWORD:-${TOKEN:-${PASSWORD:-}}}}}}}"
 
-            REPORT=/tmp/sync-report.md
-            {
-              echo "# GitHub 同步报告"
-              echo "- 运行时间: $(date -u +'%Y-%m-%d %H:%M:%S') UTC"
-              echo "- 源提交: $(git rev-parse HEAD)"
-              echo "- 检测到的 GH_AUTH_USER 长度: ${#GH_AUTH_USER}"
-              echo "- 检测到的 GH_AUTH_PASS 长度: ${#GH_AUTH_PASS}"
-              echo "- 顶层导入键名(不含值): $(node -e 'console.log(Object.keys(process.env).filter(k=>/git|user|token|pass|name/i.test(k)&&!/PATH|PASSWD|NODE|NPM|CNB_|npm_/i.test(k)).join(", "))')"
-            } > "$REPORT"
-
             export GIT_TERMINAL_PROMPT=0
             export GIT_ASKPASS=/tmp/askpass.sh
             export GIT_CONFIG_NOSYSTEM=1
 
-            ls_ok=false
-            if [ -n "$GH_AUTH_USER" ] && [ -n "$GH_AUTH_PASS" ]; then
-              echo "" >> "$REPORT"
-              echo "## GitHub 连通性测试" >> "$REPORT"
-              if git -c http.sslVerify=true -c credential.helper= ls-remote https://github.com/TechLinguis/XINGXU-TIMETABLE.git >/tmp/ls.out 2>/tmp/ls.err; then
-                ls_ok=true
-                echo "- 状态: 连接并认证成功 ✅" >> "$REPORT"
-              else
-                echo "- 状态: 连接或认证失败 ❌ (exit $?)" >> "$REPORT"
-                sed -e "s|${GH_AUTH_PASS}|***REDACTED***|g" /tmp/ls.err >> "$REPORT"
-              fi
-            else
-              echo "- 状态: 缺少用户名或令牌变量，请检查密钥文件的键名 ❌" >> "$REPORT"
+            if [ -z "$GH_AUTH_PASS" ]; then
+              echo "未从密钥仓库 github.yml 中读取到 GITHUB_TOKEN / GIT_ACCESS_TOKEN，跳过 GitHub 同步"
+              exit 1
             fi
 
-            push_ok=false
-            if [ "$ls_ok" = "true" ]; then
-              echo "" >> "$REPORT"
-              echo "## 推送结果" >> "$REPORT"
-              if git -c credential.helper= push https://github.com/TechLinguis/XINGXU-TIMETABLE.git HEAD:refs/heads/main --tags >/tmp/push.out 2>/tmp/push.err; then
-                push_ok=true
-                echo "- 状态: 同步成功 ✅" >> "$REPORT"
-                cat /tmp/push.out /tmp/push.err >> "$REPORT"
-              else
-                echo "- 状态: 推送失败 ❌" >> "$REPORT"
-                sed -e "s|${GH_AUTH_PASS}|***REDACTED***|g" /tmp/push.out /tmp/push.err >> "$REPORT"
-              fi
-            fi
-
-            git config user.name "CNB Sync Bot"
-            git config user.email "bot@users.noreply.cnb.cool"
-            BLOB=$(git hash-object -w "$REPORT")
-            TREE=$(printf "100644 blob %s\tSYNC-REPORT.md\n" "$BLOB" | git mktree)
-            COMMIT=$(echo "chore: update github sync report" | git commit-tree "$TREE")
-            if [ -n "${CNB_TOKEN:-}" ]; then
-              GH_AUTH_USER="${CNB_TOKEN_USER_NAME:-cnb}" GH_AUTH_PASS="$CNB_TOKEN" git -c credential.helper= push -f "https://cnb.cool/${CNB_REPO_SLUG:-bugcool/XINGXU-TIMETABLE}.git" "$COMMIT:refs/heads/sync-report" >/dev/null 2>&1 || true
-            fi
-
-            if [ "$push_ok" = "true" ]; then
+            echo "正在将 CNB main 分支同步推送到 GitHub..."
+            if git -c http.sslVerify=true -c credential.helper= push https://github.com/TechLinguis/XINGXU-TIMETABLE.git HEAD:refs/heads/main --tags; then
+              echo "GitHub 同步成功 ✅"
               exit 0
+            else
+              echo "GitHub 同步推送失败，请检查密钥仓库中的 GITHUB_TOKEN 是否有目标仓库写权限 ❌"
+              exit 1
             fi
-            exit 1
 
   pull_request:
     - name: verify-h5-build
