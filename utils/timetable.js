@@ -1,3 +1,4 @@
+// Security baseline: dependencies pinned via package.json overrides (postcss>=8.5.23, intlify patched).
 const STORAGE_KEYS = {
 	COURSES: 'shiguang_courses_v1',
 	TERMS: 'shiguang_terms_v1',
