@@ -7,7 +7,7 @@
 | 项目信息 | 内容 |
 | --- | --- |
 | 软件名 | 星序课表 |
-| 版本号 | V1.0.7（Build 107） |
+| 版本号 | V1.0.8（Build 108） |
 | 软件开发者 | 科技语者 |
 | 辅助 AI 工具 | WorkBuddy |
 | 开源许可证 | [MIT License](./LICENSE) |
@@ -27,6 +27,11 @@ npm run dev:h5
 ---
 
 > **版本号规范**：每次完成一个用户交代的功能或修复任务时，发布前将版本号末位递增一档（`V1.0.x` → `V1.0.(x+1)`），并同步更新 `utils/app-info.js`（含 `releaseNotes`）、`manifest.json`（`versionName` / `versionCode`）、`package.json` 与 `package-lock.json`、本文件版本表与更新日志。
+
+## V1.0.8 更新日志（修复云端构建 + 自动发布发行版）
+
+- **修复 CNB 云端 `build-h5` 流水线报错**：lock 文件在 Windows 生成导致 Linux 容器 `npm ci` 漏装 `@rollup/rollup-linux-x64-gnu`（npm 可选依赖跨平台已知缺陷），现通过 `optionalDependencies` 显式声明该依赖并升级镜像为 `node:22`（匹配 DCloud 5.41 alpha 要求的 Node ≥ 22.12）。
+- **新增 Tag 自动发布 Release 流水线**：在 `.cnb.yml` 配置 `"v*": tag_push`，推送形如 `v1.0.8` 的标签时自动构建 H5 与官网静态包，通过 `git:release` 与 `cnbcool/attachments` 创建/更新发行版并上传附件。
 
 ## V1.0.7 更新日志（官网 EdgeOne Pages 自动部署）
 
@@ -71,6 +76,17 @@ npm run dev:h5
 - `vendor/xlsx.full.min.js`：本地打包的 SheetJS 库（Apache-2.0），用于官网访客在浏览器本地试用 Excel 解析。
 
 本地预览：直接用浏览器打开 `website/index.html`（无需服务器），或在 `website/` 目录运行任意静态服务器。部署上线：把 `website/` 目录原样上传到任意静态托管（EdgeOne Pages、GitHub Pages、CNB Pages、对象存储或 Nginx）即可。注意更新 App 界面截图后需重新截取覆盖 `website/assets/screenshots/` 下的图片，软件版本升级时需同步修改 `website/index.html` 中的版本号文案。
+
+### 自动发布发行版（Release）
+
+每次发布新版本时，在推送 `main` 分支后打一个与版本号对应的 `v*` 标签并推送，即可自动触发发行版流水线：
+
+```bash
+git tag v1.0.8
+git push origin v1.0.8
+```
+
+流水线会自动生成 Release 更新说明（提取自本文件对应版本的更新日志），并上传 H5 网页版成品压缩包、官网静态包与 Excel 导入模板。Android APK 安装包需通过 HBuilderX 云打包生成后，手动上传或在 Release 页面补充附件。
 
 ### 自动部署到 EdgeOne Pages（CNB 流水线）
 

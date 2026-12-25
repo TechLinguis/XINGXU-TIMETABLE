@@ -3,7 +3,7 @@ main:
   push:
     - name: build-h5
       docker:
-        image: node:20
+        image: node:22
         volumes:
           - /root/.npm:copy-on-write
       stages:
@@ -53,7 +53,7 @@ main:
 
     - name: deploy-edgeone-pages
       docker:
-        image: node:20
+        image: node:22
       stages:
         - name: 部署官网到 EdgeOne Pages（全球可用区-不含中国大陆）
           imports:
@@ -86,10 +86,46 @@ main:
               --skip-ai-gateway-sync \
               --json
 
+# 推送 v* 标签（如 v1.0.8）时自动创建/更新 CNB 发行版并上传附件
+"v*":
+  tag_push:
+    - name: publish-release
+      stages:
+        - name: 构建并打包发行产物
+          image: node:22
+          script: |
+            set -e
+            npm ci --no-audit --no-fund
+            npm run build:h5
+            rm -rf release-dist
+            mkdir -p release-dist
+            if ! command -v zip >/dev/null 2>&1; then
+              apt-get update -qq && apt-get install -y -qq zip
+            fi
+            ROOT_DIR="$(pwd)"
+            (cd dist/build/h5 && zip -qr "$ROOT_DIR/release-dist/xingxu-timetable-h5-${CNB_BRANCH}.zip" .)
+            zip -qr "release-dist/xingxu-website-${CNB_BRANCH}.zip" website
+            cp "website/assets/星序课表-Excel导入模板.xlsx" release-dist/
+            node scripts/generate-release-notes.mjs "$CNB_BRANCH" release-notes.md
+            ls -lh release-dist
+
+        - name: 创建或更新 Release
+          type: git:release
+          options:
+            overlying: true
+            descriptionFromFile: release-notes.md
+            latest: true
+
+        - name: 上传 Release 附件
+          image: cnbcool/attachments:latest
+          settings:
+            attachments:
+              - "./release-dist/*"
+
   pull_request:
     - name: verify-h5-build
       docker:
-        image: node:20
+        image: node:22
         volumes:
           - /root/.npm:copy-on-write
       stages:

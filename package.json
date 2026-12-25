@@ -1,6 +1,6 @@
 {
   "name": "xingxu-timetable",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "license": "MIT",
   "author": "科技语者",
@@ -18,6 +18,9 @@
     "vue": "^3.4.21",
     "vue-i18n": "^9.1.11",
     "xlsx": "^0.18.5"
+  },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "4.71.1"
   },
   "devDependencies": {
     "@dcloudio/types": "^3.4.8",
