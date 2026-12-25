@@ -7,7 +7,7 @@
 | 项目信息 | 内容 |
 | --- | --- |
 | 软件名 | 星序课表 |
-| 版本号 | V1.0.5（Build 105） |
+| 版本号 | V1.0.6（Build 106） |
 | 软件开发者 | 科技语者 |
 | 辅助 AI 工具 | WorkBuddy |
 | 开源许可证 | [MIT License](./LICENSE) |
@@ -27,6 +27,10 @@ npm run dev:h5
 ---
 
 > **版本号规范**：每次完成一个用户交代的功能或修复任务时，发布前将版本号末位递增一档（`V1.0.x` → `V1.0.(x+1)`），并同步更新 `utils/app-info.js`（含 `releaseNotes`）、`manifest.json`（`versionName` / `versionCode`）、`package.json` 与 `package-lock.json`、本文件版本表与更新日志。
+
+## V1.0.6 更新日志（安全扫描告警清零）
+
+- `postcss` 升级至 `8.5.35`（修复 CVE-2026-69153），补全 `@intlify/*` 子包统一覆盖至 `9.1.10`（消除根目录残留的 9.1.9 子包实体）并同步锁文件中上游包 `dependencies` 声明字段为覆盖后的安全版本，消除安全扫描器误读旧声明字段导致的误报。
 
 ## V1.0.5 更新日志（打通 GitHub 自动同步）
 
