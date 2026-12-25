@@ -7,7 +7,7 @@
 | 项目信息 | 内容 |
 | --- | --- |
 | 软件名 | 星序课表 |
-| 版本号 | V1.0.6（Build 106） |
+| 版本号 | V1.0.7（Build 107） |
 | 软件开发者 | 科技语者 |
 | 辅助 AI 工具 | WorkBuddy |
 | 开源许可证 | [MIT License](./LICENSE) |
@@ -27,6 +27,11 @@ npm run dev:h5
 ---
 
 > **版本号规范**：每次完成一个用户交代的功能或修复任务时，发布前将版本号末位递增一档（`V1.0.x` → `V1.0.(x+1)`），并同步更新 `utils/app-info.js`（含 `releaseNotes`）、`manifest.json`（`versionName` / `versionCode`）、`package.json` 与 `package-lock.json`、本文件版本表与更新日志。
+
+## V1.0.7 更新日志（官网 EdgeOne Pages 自动部署）
+
+- `.cnb.yml` 新增独立流水线 `deploy-edgeone-pages`：推送 `main` 分支后自动将 `website/` 目录部署至腾讯云 EdgeOne Pages（加速区域默认 `overseas` 全球可用区-不含中国大陆，免 ICP 备案），与 H5 构建、GitHub 同步流水线相互独立。
+- 清理官网 `body` 上残留的本机调试属性 `data-app-url="http://127.0.0.1:5173/"`，新增 `website/robots.txt`。
 
 ## V1.0.6 更新日志（安全扫描告警清零）
 
@@ -65,7 +70,20 @@ npm run dev:h5
 - `assets/`：App 图标、真机界面实拍图（`assets/screenshots/`）、官方 Excel 导入模板与字体 OFL 许可证；
 - `vendor/xlsx.full.min.js`：本地打包的 SheetJS 库（Apache-2.0），用于官网访客在浏览器本地试用 Excel 解析。
 
-本地预览：直接用浏览器打开 `website/index.html`（无需服务器），或在 `website/` 目录运行任意静态服务器。部署上线：把 `website/` 目录原样上传到任意静态托管（GitHub Pages、CNB Pages、对象存储或 Nginx）即可。注意更新 App 界面截图后需重新截取覆盖 `website/assets/screenshots/` 下的图片，软件版本升级时需同步修改 `website/index.html` 中的版本号文案。
+本地预览：直接用浏览器打开 `website/index.html`（无需服务器），或在 `website/` 目录运行任意静态服务器。部署上线：把 `website/` 目录原样上传到任意静态托管（EdgeOne Pages、GitHub Pages、CNB Pages、对象存储或 Nginx）即可。注意更新 App 界面截图后需重新截取覆盖 `website/assets/screenshots/` 下的图片，软件版本升级时需同步修改 `website/index.html` 中的版本号文案。
+
+### 自动部署到 EdgeOne Pages（CNB 流水线）
+
+`.cnb.yml` 中的 `deploy-edgeone-pages` 流水线会在每次推送 `main` 分支时自动执行 `edgeone makers deploy` 发布 `website/` 目录（CLI 版本锁定 `1.7.15`）。启用只需两步：
+
+1. **准备 EdgeOne Pages 项目与 API Token**：登录 EdgeOne Pages 控制台 →「API Token」创建令牌；若需绑定已有项目，项目类型须为「直接上传」，加速区域选「全球可用区（不含中国大陆）」。流水线默认部署的项目名为 `xingxu-timetable`（项目不存在时自动创建；修改脚本中的 `EO_PAGES_PROJECT_NAME` 环境变量可改名）。
+2. **配置密钥**：本仓库流水线通过 `imports` 读取密钥仓库文件 `https://cnb.cool/Numabyss/Key/-/blob/main/github.yml`（开源仓库不存放明文密钥）。在该密钥文件中新增一行：
+   ```yaml
+   EDGEONE_API_TOKEN: 你的EdgeOne令牌
+   ```
+   同时兼容变量名 `EDGEONE_PAGES_API_TOKEN`。未配置令牌时该流水线会打印提示并正常跳过（退出码 0），不影响 `build-h5` 和 `sync-to-github`。Fork 本仓库时，请把 `.cnb.yml` 中该流水线的 `imports` 地址改成你自己的密钥仓库文件地址，并确保密钥文件允许本仓库引用（如添加 `allow_slugs: ["你的组织/你的仓库"]`）。
+
+> **免备案访问说明（加速区域 = 全球可用区（不含中国大陆））**：根据 EdgeOne 官方规则，此区域**无需 ICP 备案**；但平台默认分配的 `xxx.edgeone.app` 项目域名在中国大陆网络访问会返回 401（海外网络可直接访问）。若希望中国大陆访客也能直接打开，可在 Pages 项目「域名管理」中添加自定义子域名（例如 `xingxu.bugcool.cn`）并按提示配置 CNAME 记录——由于加速区域不含中国大陆节点，绑定自定义域名同样不要求 ICP 备案。
 
 ## 功能特性
 

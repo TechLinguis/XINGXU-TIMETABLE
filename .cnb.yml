@@ -51,6 +51,41 @@ main:
               exit 1
             fi
 
+    - name: deploy-edgeone-pages
+      docker:
+        image: node:20
+      stages:
+        - name: 部署官网到 EdgeOne Pages（全球可用区-不含中国大陆）
+          imports:
+            - https://cnb.cool/Numabyss/Key/-/blob/main/github.yml
+          script: |
+            set -u
+            EO_TOKEN="${EDGEONE_API_TOKEN:-${EDGEONE_PAGES_API_TOKEN:-}}"
+            EO_PROJECT="${EO_PAGES_PROJECT_NAME:-xingxu-timetable}"
+
+            if [ -z "$EO_TOKEN" ]; then
+              echo "ℹ️ 未检测到 EDGEONE_API_TOKEN，本次跳过 EdgeOne Pages 部署（不影响其它构建任务）。"
+              echo "启用方法：在 EdgeOne Pages 控制台「API Token」创建令牌，然后在密钥仓库 Numabyss/Key 的 github.yml 中新增一行："
+              echo "EDGEONE_API_TOKEN: 你的令牌"
+              echo "保存后再推送代码到 main 分支即可自动部署 website/ 目录。"
+              exit 0
+            fi
+
+            echo "准备部署目录（源目录：./website）..."
+            rm -rf /tmp/xingxu-site
+            cp -r ./website /tmp/xingxu-site
+            ls -la /tmp/xingxu-site
+
+            export EDGEONE_PAGES_API_TOKEN="$EO_TOKEN"
+            export EDGEONE_PAGES_PROJECT_NAME="$EO_PROJECT"
+            echo "正在部署到 EdgeOne 项目：$EO_PROJECT（区域：overseas 全球可用区-不含中国大陆，环境：production）"
+            npx -y edgeone@1.7.15 makers deploy /tmp/xingxu-site \
+              -n "$EO_PROJECT" \
+              -e production \
+              -a overseas \
+              --skip-ai-gateway-sync \
+              --json
+
   pull_request:
     - name: verify-h5-build
       docker:
