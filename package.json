@@ -32,6 +32,7 @@
     "vite": "8.3.7"
   },
   "overrides": {
+    "adm-zip": "0.6.1",
     "vite": "$vite",
     "esbuild": "0.25.0",
     "postcss": "8.5.35",
