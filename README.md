@@ -7,7 +7,7 @@
 | 项目信息 | 内容 |
 | --- | --- |
 | 软件名 | 星序课表 |
-| 版本号 | V1.0.8（Build 108） |
+| 版本号 | V1.0.9（Build 109） |
 | 软件开发者 | 科技语者 |
 | 辅助 AI 工具 | WorkBuddy |
 | 开源许可证 | [MIT License](./LICENSE) |
@@ -27,6 +27,11 @@ npm run dev:h5
 ---
 
 > **版本号规范**：每次完成一个用户交代的功能或修复任务时，发布前将版本号末位递增一档（`V1.0.x` → `V1.0.(x+1)`），并同步更新 `utils/app-info.js`（含 `releaseNotes`）、`manifest.json`（`versionName` / `versionCode`）、`package.json` 与 `package-lock.json`、本文件版本表与更新日志。
+
+## V1.0.9 更新日志（许可证合规复核）
+
+- 复核 CNB 安全扫描提示的 `CC-BY-4.0` 中风险项：唯一来源为构建工具链的 `caniuse-lite@1.0.30001835`（`autoprefixer` / `browserslist` / `@babel` 的构建期兼容性数据），不随 App 或网页产物分发，不存在 GPL/AGPL 等传染性许可或真实许可证冲突。
+- 新增根目录 `THIRD-PARTY-NOTICES.md`，完整保留 `caniuse-lite` 的 CC BY 4.0 署名、来源与未修改声明；其余 npm 依赖与字体/图标声明仍见本文件「版权声明与第三方许可说明」。
 
 ## V1.0.8 更新日志（修复云端构建 + 自动发布发行版）
 
@@ -357,7 +362,7 @@ ISC License（Lucide Icons 部分适用）：
 > THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ### 6. 构建链数据文件补充致谢
-- 构建工具链使用的浏览器兼容性数据包 `caniuse-lite` 遵循 **CC BY 4.0** 许可（原始数据致谢 © Alexis Deveria 与 Browserslist 项目贡献者，https://creativecommons.org/licenses/by/4.0/）；该依赖仅作为构建期数据使用。
+- 构建工具链使用的浏览器兼容性数据包 `caniuse-lite` 遵循 **CC BY 4.0** 许可（原始数据致谢 © Alexis Deveria 与 Browserslist 项目贡献者，https://creativecommons.org/licenses/by/4.0/）；该依赖仅作为构建期数据使用，不进入 App/H5 发布产物。完整署名与使用说明见 [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md)。
 - 构建链中的文件系统工具包 `graceful-fs` 遵循 **Blue Oak Model License 1.0.0**（宽松型开源许可，无附加限制）。
 
 ---
